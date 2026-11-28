@@ -851,8 +851,51 @@ async function loadDB(){
   }
   return JSON.parse(await __dbFetch);
 }
+var __wzCapP=null;
+function wzCap(){ /* FAST: is the Worker v8+ (slim reads + save-only-what-changed)? */
+  if(!__wzCapP){__wzCapP=fetch(BIN_URL.replace(/\/v3\/b\/.*$/,'')+'/health').then(function(r){return r.json();}).then(function(j){return !!(j&&j.v>=8);}).catch(function(){return false;});}
+  return __wzCapP;
+}
+/* Work out what changed between the document as loaded and as the page now wants to save it. Returns null when it cannot be expressed safely (caller then does the normal full save). */
+function wzDiff(b,d){
+  if(!b||!d||!Array.isArray(d.posts))return null;
+  var J=JSON.stringify,CORE={posts:1,songs:1,artists:1,countryViews:1,views:1,articles:1,admin:1},P={},any=false,bad=false;
+  if(J(b.admin)!==J(d.admin)||J(b.articles)!==J(d.articles))return null;
+  function coll(name,key){
+    var bo=b[name]||[],dn=d[name]||[],bm={},dm={},up=[],del=[],ni=[],ei=[];
+    bo.forEach(function(x){if(x&&x[key]!=null)bm[x[key]]=J(x);});
+    dn.forEach(function(x,i){if(!x||x[key]==null){bad=true;return;}dm[x[key]]=1;var k=x[key],s=J(x);if(!(k in bm)){up.push(x);ni.push(i);}else{ei.push(i);if(bm[k]!==s){var y=x;if(name==='posts'){var bx=JSON.parse(bm[k]);if(J(bx.comments)===J(x.comments)){y=Object.assign({},x);delete y.comments;}}up.push(y);}}});
+    bo.forEach(function(x){if(x&&x[key]!=null&&!(x[key] in dm))del.push(x[key]);});
+    var a1=bo.map(function(x){return x&&x[key];}).filter(function(k){return k in dm;}).join('\u0001'),a2=dn.map(function(x){return x&&x[key];}).filter(function(k){return k in bm;}).join('\u0001');
+    if(a1!==a2){bad=true;return;}
+    var at;
+    if(ni.length){var mn=ei.length?Math.min.apply(null,ei):1e9,mx=ei.length?Math.max.apply(null,ei):-1;var front=ni.every(function(i){return i<mn;}),end=ni.every(function(i){return i>mx;});if(!front&&!end){bad=true;return;}at=(front&&end)?(name==='posts'?'front':'end'):(front?'front':'end');}
+    if(up.length||del.length){P[name]={upsert:up,delete:del};if(at)P[name].at=at;any=true;}
+  }
+  coll('posts','slug');coll('songs','id');coll('artists','id');
+  if(bad)return null;
+  var set={},sdel=[],hasS=false;
+  Object.keys(d).forEach(function(k){if(CORE[k])return;if(J(d[k])!==J(b[k])){set[k]=d[k];hasS=true;}});
+  Object.keys(b).forEach(function(k){if(CORE[k]||(k in d))return;if(/(token|secret|key|password)$/i.test(k)){bad=true;return;}sdel.push(k);hasS=true;});
+  if(bad)return null;
+  if(hasS){P.settings={set:set,del:sdel};any=true;}
+  return any?P:'none';
+}
 async function saveDB(data){
   const body=JSON.stringify(data);
+  let cap=false;try{cap=await wzCap();}catch(e){}
+  const snap=window.__dbSnap;
+  if(cap&&snap){
+    let P=null;try{P=wzDiff(JSON.parse(snap.body),data);}catch(e){P=null;}
+    if(P==='none'){window.__dbSnap={t:Date.now(),body:body};return {ok:true,changes:{}};}
+    if(P){
+      let r=null;
+      try{r=await fetch(BIN_URL.replace(/\/v3\/b\/.*$/,'')+'/v3/patch',{method:'POST',headers:{'Content-Type':'application/json','X-Master-Key':BIN_KEY},body:JSON.stringify(P)});}catch(e){r=null;}
+      if(r&&r.ok){window.__dbSnap={t:Date.now(),body:body};window.__slimSnap=null;let d0=null;try{d0=await r.json();}catch(e){}return d0||{ok:true};}
+      if(r&&r.status===409){let d1=null;try{d1=await r.json();}catch(e){}throw new Error('Save refused: '+((d1&&d1.message)||'conflict'));}
+      /* any other problem: fall through to the normal full save below */
+    }
+  }
   let r;
   try{r=await fetch(BIN_URL,{method:'PUT',headers:{'Content-Type':'application/json','X-Master-Key':BIN_KEY},body});}
   catch(e){throw new Error('Cannot reach Database - check your internet.');}
@@ -862,7 +905,7 @@ async function saveDB(data){
   return d;
 }
 /* FAST: start downloading the database the moment the page opens (before tabs render) */
-if(BIN_KEY&&localStorage.getItem('pw')){setTimeout(function(){loadDB().catch(function(){});},0);}
+if(BIN_KEY&&localStorage.getItem('pw')){setTimeout(function(){wzCap().then(function(c){if(!c)loadDB().catch(function(){});});},0);}
 async function compressImage(file,maxDim,quality){
   maxDim=maxDim||1200;quality=quality||0.85;
   const t=(file&&file.type||'').toLowerCase();
@@ -5428,7 +5471,7 @@ function render(S){
  var recent=S.recent.map(function(p){return '<div class="dz-top"><span class="r">•</span>'+(p.img?'<img loading="lazy" referrerpolicy="no-referrer" src="'+esc(p.img)+'" alt="">':'<span class="ph"></span>')+'<div><div class="tt">'+esc(p.title)+'</div><div class="m">'+esc(p.cat||'')+' · '+esc(ago(p.ms))+'</div></div><span class="vv">'+num(p.views)+'</span></div>';}).join('')||'<div class="dz-empty">No posts yet.</div>';
  w.className='dz'+(S.cached?' dz-skel':'');
  w.innerHTML=
- '<div class="dz-head"><div><h1>Overview</h1><p>'+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+' · here is how WAVZO is doing</p></div><button class="dz-rf" onclick="window.__dbSnap=null;loadDash()">↻ REFRESH</button></div>'+
+ '<div class="dz-head"><div><h1>Overview</h1><p>'+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+' · here is how WAVZO is doing</p></div><button class="dz-rf" onclick="window.__dbSnap=null;window.__slimSnap=null;loadDash()">↻ REFRESH</button></div>'+
  '<div class="dz-chips">'+chips+'</div>'+
  '<div class="dz-kpis">'+
   kpi('Posts',num(S.total),(dlt>=0?'+':'')+dlt+' vs last week',ppd,'#ef4452',dcls)+
@@ -5461,19 +5504,21 @@ function build(db,st,fb){
  if(!S.countries||!S.countries.length){S.countries=Object.keys(db.countryViews||{}).map(function(k){return {code:k,v:+db.countryViews[k]||0};}).sort(function(a,b){return b.v-a.v;});}
  return S;
 }
+async function slimDoc(){var c=window.__slimSnap;if(c&&Date.now()-c.t<20000)return c.d;var r=await fetch(WK+'/v3/slim',{headers:{'X-Master-Key':BIN_KEY}});if(!r.ok)throw new Error('slim '+r.status);var j=await r.json();window.__slimSnap={t:Date.now(),d:j.record};return j.record;}
 async function dz(){
  if(!root())return;
  try{var c=JSON.parse(localStorage.getItem('wz_dz')||'null');if(c){c.cached=true;render(c);}}catch(e){}
  var hdr={'X-Master-Key':BIN_KEY};
  var pS=fetch(WK+'/stats',{headers:hdr}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});
  var pF=fetch('/admin/facebook-status').then(function(r){return r.json();}).catch(function(){return null;});
- var db=await loadDB();
+ var cap=await wzCap();
+ var db=cap?await slimDoc().catch(function(){return loadDB();}):await loadDB();
  var st=await pS,fb=await pF;
  var S=build(db,st,fb);render(S);
  try{var small=JSON.parse(JSON.stringify(S));small.top=small.top.slice(0,6);localStorage.setItem('wz_dz',JSON.stringify(small));}catch(e){}
 }
 var _ld=window.loadDash;
-window.loadDash=async function(){try{await _ld();}catch(e){}try{await dz();}catch(e){var w=root();if(w&&!w.innerHTML)w.innerHTML='<div class="dz-card"><h3>Dashboard could not load</h3><p class="s">'+esc(e.message||e)+'</p></div>';showToast('⚠ '+String(e.message||e).slice(0,140),6000);}};
+window.loadDash=async function(){var cap=false;try{cap=await wzCap();}catch(e){}if(!cap){try{await _ld();}catch(e){}}try{await dz();}catch(e){var w=root();if(w&&!w.innerHTML)w.innerHTML='<div class="dz-card"><h3>Dashboard could not load</h3><p class="s">'+esc(e.message||e)+'</p></div>';showToast('⚠ '+String(e.message||e).slice(0,140),6000);}};
 })();
 </script>
 </body>
