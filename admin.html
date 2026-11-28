@@ -5341,5 +5341,140 @@ ensureOwnerUI();
   window.pkAddAll=function(){var ids=[];(window._pkList||[]).forEach(function(c,i){var sel=document.getElementById('pkA'+i);if((sel&&sel.value)||c.artistId)ids.push(i);});addMany(ids);};
 })();
 </script>
+<!-- DASH-V2 -->
+<style id="dzCss">
+#sec-dash.active{display:block!important}
+#sec-dash>.stats-grid,#sec-dash>.card:has(#recentList),#sec-dash>.card:has(#countryList){display:none!important}
+#sec-dash>.card{margin:0 0 16px!important}
+.dz{--c1:var(--red,#ef4452);--c2:#6ea8ff;--c3:#34d399;--c4:#f5b84b;margin-bottom:18px}
+.dz-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin:2px 0 16px}
+.dz-head h1{font-size:20px;font-weight:900;letter-spacing:-.3px;line-height:1.1;margin:0}
+.dz-head p{color:var(--muted);font-size:13px;margin:5px 0 0}
+.dz-rf{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:10px 14px;font-weight:700;font-size:12px;letter-spacing:.5px;cursor:pointer}
+.dz-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.dz-chip{display:inline-flex;gap:7px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:600;color:var(--muted)}
+.dz-chip i{width:8px;height:8px;border-radius:50%;background:#666;display:inline-block}
+.dz-chip.ok i{background:var(--c3);box-shadow:0 0 0 4px rgba(52,211,153,.15)}.dz-chip.bad i{background:var(--c1);box-shadow:0 0 0 4px rgba(239,68,82,.15)}.dz-chip.ok{color:var(--text)}
+.dz-kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px}
+@media(min-width:760px){.dz-kpis{grid-template-columns:repeat(3,1fr)}}@media(min-width:1100px){.dz-kpis{grid-template-columns:repeat(6,1fr)}}
+.dz-k{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 14px 10px;position:relative;overflow:hidden}
+.dz-k .l{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.dz-k .v{font-size:28px;font-weight:900;letter-spacing:-.5px;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.dz-k .d{font-size:11.5px;font-weight:700;color:var(--muted)}.dz-k .d.up{color:var(--c3)}.dz-k .d.dn{color:var(--c1)}
+.dz-k svg{display:block;width:100%;height:30px;margin-top:6px}
+.dz-grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:900px){.dz-grid{grid-template-columns:repeat(6,1fr)}.dz-w6{grid-column:span 6}.dz-w4{grid-column:span 4}.dz-w3{grid-column:span 3}.dz-w2{grid-column:span 2}}
+.dz-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;min-width:0}
+.dz-card h3{margin:0 0 2px;font-size:13px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+.dz-card .s{font-size:12px;color:var(--muted);margin:0 0 12px}
+.dz-leg{display:flex;gap:14px;font-size:11.5px;color:var(--muted);margin:0 0 6px;font-weight:600}.dz-leg b{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.dz-chart{width:100%;height:auto;display:block;overflow:visible}
+.dz-chart text{fill:var(--muted);font-size:9px}
+.dz-bar{display:grid;grid-template-columns:96px 1fr auto;gap:10px;align-items:center;padding:6px 0;font-size:12.5px}
+.dz-bar .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.dz-bar .t{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden}.dz-bar .t i{display:block;height:100%;border-radius:99px;background:var(--c1)}
+.dz-bar .c{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700;font-size:12px}
+.dz-top{display:grid;grid-template-columns:22px 44px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--border)}
+.dz-top:first-of-type{border-top:0}.dz-top .r{font-weight:900;color:var(--c1);font-size:15px}
+.dz-top img,.dz-top .ph{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--surface2)}
+.dz-top .tt{font-size:13px;font-weight:700;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.dz-top .m{font-size:11px;color:var(--muted);margin-top:2px}.dz-top .vv{font-weight:800;font-size:13px;font-variant-numeric:tabular-nums}
+.dz-mix{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.dz-mix ul{list-style:none;margin:0;padding:0;font-size:12.5px;flex:1;min-width:120px}
+.dz-mix li{display:flex;justify-content:space-between;gap:10px;padding:5px 0}.dz-mix li b{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:8px}
+.dz-empty{color:var(--muted);font-size:12.5px;padding:8px 0}
+.dz-skel{opacity:.55}
+</style>
+<script>
+(function(){
+var WK=BIN_URL.replace(/\/v3\/b\/.*$/,'');
+function $(i){return document.getElementById(i);}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function num(n){n=Number(n)||0;return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?(n/1e3).toFixed(1)+'K':n.toLocaleString('en-US');}
+function dayKey(ms){return new Date(ms).toISOString().slice(0,10);}
+function lastDays(n){var o=[],now=Date.now();for(var i=n-1;i>=0;i--)o.push(dayKey(now-i*86400000));return o;}
+function ago(ms){if(!ms)return '';var s=(Date.now()-ms)/1000;if(s<3600)return Math.max(1,Math.round(s/60))+'m ago';if(s<86400)return Math.round(s/3600)+'h ago';if(s<86400*30)return Math.round(s/86400)+'d ago';return new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'short'});}
+function postMs(p){var t=Number(p.createdAt);if(t>1e12)return t;var d=Date.parse(p.date||'');return isNaN(d)?0:d;}
+function line(vals,w,h,col,fill){var mx=Math.max.apply(null,vals.concat([1])),st=w/Math.max(1,vals.length-1);var pts=vals.map(function(v,i){return [i*st,h-2-(h-6)*v/mx];});var d=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' ');return (fill?'<path d="'+d+' L'+w+' '+h+' L0 '+h+'Z" fill="'+col+'" opacity=".14"/>':'')+'<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';}
+function spark(vals,col){return '<svg viewBox="0 0 100 30" preserveAspectRatio="none">'+line(vals,100,30,col,true)+'</svg>';}
+function chartLines(days,series){var W=320,H=110,mx=1;series.forEach(function(s){mx=Math.max(mx,Math.max.apply(null,s.v.concat([1])));});
+ var g='';for(var i=0;i<=3;i++){var y=6+(H-18)*i/3;g+='<line x1="0" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="currentColor" opacity=".08"/><text x="0" y="'+(y-2)+'">'+num(Math.round(mx*(1-i/3)))+'</text>';}
+ var body=series.map(function(s,i){var st=W/Math.max(1,s.v.length-1);var pts=s.v.map(function(v,j){return [j*st,H-12-(H-18)*v/mx];});var d=pts.map(function(p,j){return (j?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' ');return (i===0?'<path d="'+d+' L'+W+' '+(H-12)+' L0 '+(H-12)+'Z" fill="'+s.c+'" opacity=".13"/>':'')+'<path d="'+d+'" fill="none" stroke="'+s.c+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';}).join('');
+ var ax='<text x="0" y="'+(H+0)+'">'+days[0].slice(5)+'</text><text x="'+W+'" y="'+H+'" text-anchor="end">'+days[days.length-1].slice(5)+'</text>';
+ return '<svg class="dz-chart" viewBox="0 0 '+W+' '+(H+4)+'">'+g+body+ax+'</svg>';}
+function chartBars(days,vals,col){var W=320,H=100,mx=Math.max.apply(null,vals.concat([1])),bw=W/vals.length;var r=vals.map(function(v,i){var h=v?Math.max(3,(H-14)*v/mx):1.5;return '<rect x="'+(i*bw+1).toFixed(1)+'" y="'+(H-12-h).toFixed(1)+'" width="'+(bw-2).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2" fill="'+col+'" opacity="'+(v?1:.25)+'"><title>'+days[i]+': '+v+'</title></rect>';}).join('');return '<svg class="dz-chart" viewBox="0 0 '+W+' '+(H+4)+'">'+r+'<text x="0" y="'+H+'">'+days[0].slice(5)+'</text><text x="'+W+'" y="'+H+'" text-anchor="end">'+days[days.length-1].slice(5)+'</text></svg>';}
+function donut(parts){var tot=parts.reduce(function(a,p){return a+p.v;},0)||1,R=38,C=2*Math.PI*R,off=0;var rings=parts.map(function(p){var len=C*p.v/tot,s='<circle cx="50" cy="50" r="'+R+'" fill="none" stroke="'+p.c+'" stroke-width="14" stroke-dasharray="'+len.toFixed(2)+' '+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 50 50)"/>';off+=len;return s;}).join('');return '<svg viewBox="0 0 100 100" width="130" height="130"><circle cx="50" cy="50" r="'+R+'" fill="none" stroke="currentColor" opacity=".08" stroke-width="14"/>'+rings+'<text x="50" y="48" text-anchor="middle" style="font-size:15px;font-weight:900;fill:var(--text)">'+num(tot)+'</text><text x="50" y="60" text-anchor="middle" style="font-size:7px;fill:var(--muted)">POSTS</text></svg>';}
+function hbars(rows,col){var mx=Math.max.apply(null,rows.map(function(r){return r.v;}).concat([1]));return rows.length?rows.map(function(r){return '<div class="dz-bar"><span class="n" title="'+esc(r.n)+'">'+esc(r.n)+'</span><span class="t"><i style="width:'+Math.max(3,Math.round(100*r.v/mx))+'%;background:'+(col||'')+'"></i></span><span class="c">'+num(r.v)+'</span></div>';}).join(''):'<div class="dz-empty">No data yet.</div>';}
+var CN={NG:'Nigeria',GH:'Ghana',US:'United States',GB:'United Kingdom',ZA:'South Africa',KE:'Kenya',CA:'Canada',DE:'Germany',FR:'France',IN:'India',AE:'UAE',CM:'Cameroon',BJ:'Benin',TG:'Togo',IE:'Ireland',NL:'Netherlands'};
+function cname(c){return CN[c]||c||'Unknown';}
+function root(){var s=$('sec-dash');if(!s)return null;var w=$('dzWrap');if(!w){w=document.createElement('div');w.id='dzWrap';w.className='dz';s.insertBefore(w,s.firstChild);}return w;}
+function render(S){
+ var w=root();if(!w)return;
+ var hr=new Date().getHours(),greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
+ var days30=lastDays(30),days14=lastDays(14);
+ var pd={};S.postDays.forEach(function(d){pd[d]=(pd[d]||0)+1;});
+ var ppd=days30.map(function(d){return pd[d]||0;});
+ var vd={},dd={};(S.daily||[]).forEach(function(r){if(r.ev==='view')vd[r.day]=Number(r.n)||0;if(r.ev==='download')dd[r.day]=Number(r.n)||0;});
+ var vv=days30.map(function(d){return vd[d]||0;}),dv=days30.map(function(d){return dd[d]||0;});
+ var hasT=(S.daily||[]).length>0;
+ var week=ppd.slice(-7).reduce(function(a,b){return a+b;},0),prev=ppd.slice(-14,-7).reduce(function(a,b){return a+b;},0);
+ var dlt=week-prev,dcls=dlt>0?'up':dlt<0?'dn':'';
+ var v7=vv.slice(-7).reduce(function(a,b){return a+b;},0),v30=vv.reduce(function(a,b){return a+b;},0);
+ function kpi(l,v,d,sp,col,cls){return '<div class="dz-k"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="d '+(cls||'')+'">'+d+'</div>'+(sp?spark(sp,col):'')+'</div>';}
+ var chips='<span class="dz-chip '+(S.dbOk?'ok':'bad')+'"><i></i>Database '+(S.dbOk?'online':'offline')+'</span><span class="dz-chip '+(S.statsOk?'ok':'bad')+'"><i></i>Visitor stats '+(S.statsOk?'live':'unavailable')+'</span><span class="dz-chip '+(S.fb&&S.fb.connected?'ok':'bad')+'"><i></i>Facebook '+(S.fb&&S.fb.connected?('· '+esc(S.fb.pageName||'connected')):'not connected')+'</span>';
+ var cats=Object.keys(S.cats).map(function(k){return {n:k,v:S.cats[k].views,c:S.cats[k].count};}).sort(function(a,b){return b.v-a.v;}).slice(0,8);
+ var ctry=(S.countries||[]).slice(0,8);
+ var refs=(S.refs||[]).slice(0,6);
+ var top=S.top.map(function(p,i){return '<div class="dz-top"><span class="r">'+(i+1)+'</span>'+(p.img?'<img loading="lazy" referrerpolicy="no-referrer" src="'+esc(p.img)+'" alt="">':'<span class="ph"></span>')+'<div><div class="tt">'+esc(p.title)+'</div><div class="m">'+esc(p.cat||'')+' · '+esc(ago(p.ms))+'</div></div><span class="vv">'+num(p.views)+'</span></div>';}).join('')||'<div class="dz-empty">No posts yet.</div>';
+ var recent=S.recent.map(function(p){return '<div class="dz-top"><span class="r">•</span>'+(p.img?'<img loading="lazy" referrerpolicy="no-referrer" src="'+esc(p.img)+'" alt="">':'<span class="ph"></span>')+'<div><div class="tt">'+esc(p.title)+'</div><div class="m">'+esc(p.cat||'')+' · '+esc(ago(p.ms))+'</div></div><span class="vv">'+num(p.views)+'</span></div>';}).join('')||'<div class="dz-empty">No posts yet.</div>';
+ w.className='dz'+(S.cached?' dz-skel':'');
+ w.innerHTML=
+ '<div class="dz-head"><div><h1>Overview</h1><p>'+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+' · here is how WAVZO is doing</p></div><button class="dz-rf" onclick="window.__dbSnap=null;loadDash()">↻ REFRESH</button></div>'+
+ '<div class="dz-chips">'+chips+'</div>'+
+ '<div class="dz-kpis">'+
+  kpi('Posts',num(S.total),(dlt>=0?'+':'')+dlt+' vs last week',ppd,'#ef4452',dcls)+
+  kpi('Total views',num(S.views),hasT?num(v7)+' this week':'all time',hasT?vv:null,'#6ea8ff')+
+  kpi('Downloads',num(S.downloads),S.songs+' songs · '+S.artists+' artists',hasT?dv:null,'#34d399')+
+  kpi('Visits (30d)',hasT?num(v30):'—',hasT?(vv.slice(-7).reduce(function(a,b){return a+b;},0)>=vv.slice(-14,-7).reduce(function(a,b){return a+b;},0)?'trending up':'trending down'):'stats off',hasT?vv:null,'#f5b84b')+
+  kpi('With audio',num(S.audio),Math.round(100*S.audio/Math.max(1,S.total))+'% of posts')+
+  kpi('Categories',num(Object.keys(S.cats).length),'with '+num(S.video)+' video posts')+
+ '</div>'+
+ '<div class="dz-grid">'+
+  '<div class="dz-card dz-w4"><h3>Traffic · last 30 days</h3><p class="s">Page views and downloads per day</p>'+(hasT?'<div class="dz-leg"><span><b style="background:#6ea8ff"></b>Views</span><span><b style="background:#34d399"></b>Downloads</span></div>'+chartLines(days30,[{v:vv,c:'#6ea8ff'},{v:dv,c:'#34d399'}]):'<div class="dz-empty">Visitor stats are not available right now.</div>')+'</div>'+
+  '<div class="dz-card dz-w2"><h3>Content mix</h3><p class="s">What your posts contain</p><div class="dz-mix">'+donut([{v:S.audio,c:'#ef4452'},{v:S.video,c:'#6ea8ff'},{v:Math.max(0,S.total-S.audio-S.video),c:'#f5b84b'}])+'<ul><li><span><b style="background:#ef4452"></b>Audio</span><strong>'+num(S.audio)+'</strong></li><li><span><b style="background:#6ea8ff"></b>Video</span><strong>'+num(S.video)+'</strong></li><li><span><b style="background:#f5b84b"></b>Text only</span><strong>'+num(Math.max(0,S.total-S.audio-S.video))+'</strong></li></ul></div></div>'+
+  '<div class="dz-card dz-w3"><h3>Posting activity</h3><p class="s">New posts per day, last 30 days</p>'+chartBars(days30,ppd,'#ef4452')+'</div>'+
+  '<div class="dz-card dz-w3"><h3>Views by category</h3><p class="s">Where readers spend time</p>'+hbars(cats.map(function(c){return {n:c.n+' ('+c.c+')',v:c.v};}))+'</div>'+
+  '<div class="dz-card dz-w3"><h3>Top posts</h3><p class="s">Most viewed of all time</p>'+top+'</div>'+
+  '<div class="dz-card dz-w3"><h3>Latest posts</h3><p class="s">Newest first</p>'+recent+'</div>'+
+  '<div class="dz-card dz-w3"><h3>Top countries</h3><p class="s">Where visitors are</p>'+hbars(ctry.map(function(c){return {n:cname(c.code),v:c.v};}),'var(--c2)')+'</div>'+
+  '<div class="dz-card dz-w3"><h3>Where visitors come from</h3><p class="s">Traffic sources</p>'+(refs.length?hbars(refs.map(function(r){return {n:r.n==='direct'?'Direct / WhatsApp / apps':r.n==='internal'?'Inside WAVZO':r.n,v:r.v};}),'var(--c3)'):'<div class="dz-empty">Source data appears once visitor stats are live.</div>')+'</div>'+
+ '</div>';
+}
+function build(db,st,fb){
+ var posts=db.posts||[],S={dbOk:true,statsOk:!!st,fb:fb};
+ S.total=posts.length;S.views=0;S.downloads=0;S.audio=0;S.video=0;S.cats={};S.postDays=[];
+ posts.forEach(function(p){var v=+p.views||0;S.views+=v;S.downloads+=(+p.downloads||0);if(p.musicFile)S.audio++;if(p.videoFile)S.video++;var c=p.category||'OTHER',o=S.cats[c]||(S.cats[c]={views:0,count:0});o.views+=v;o.count++;var ms=postMs(p);if(ms)S.postDays.push(dayKey(ms));});
+ S.songs=(db.songs||[]).length;S.artists=(db.artists||[]).length;
+ function card(p){return {title:p.title,cat:p.category,img:p.coverImage,views:+p.views||0,ms:postMs(p)};}
+ S.top=posts.slice().sort(function(a,b){return (+b.views||0)-(+a.views||0);}).slice(0,6).map(card);
+ S.recent=posts.slice().sort(function(a,b){return postMs(b)-postMs(a);}).slice(0,6).map(card);
+ if(st){S.daily=st.daily||[];S.countries=(st.siteCountries||[]).map(function(r){return {code:r.country,v:+(r.n||r.views||r.count||0)};});S.refs=(st.siteRefs||[]).map(function(r){return {n:r.ref,v:+(r.n||r.views||r.count||0)};});}
+ if(!S.countries||!S.countries.length){S.countries=Object.keys(db.countryViews||{}).map(function(k){return {code:k,v:+db.countryViews[k]||0};}).sort(function(a,b){return b.v-a.v;});}
+ return S;
+}
+async function dz(){
+ if(!root())return;
+ try{var c=JSON.parse(localStorage.getItem('wz_dz')||'null');if(c){c.cached=true;render(c);}}catch(e){}
+ var hdr={'X-Master-Key':BIN_KEY};
+ var pS=fetch(WK+'/stats',{headers:hdr}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});
+ var pF=fetch('/admin/facebook-status').then(function(r){return r.json();}).catch(function(){return null;});
+ var db=await loadDB();
+ var st=await pS,fb=await pF;
+ var S=build(db,st,fb);render(S);
+ try{var small=JSON.parse(JSON.stringify(S));small.top=small.top.slice(0,6);localStorage.setItem('wz_dz',JSON.stringify(small));}catch(e){}
+}
+var _ld=window.loadDash;
+window.loadDash=async function(){try{await _ld();}catch(e){}try{await dz();}catch(e){var w=root();if(w&&!w.innerHTML)w.innerHTML='<div class="dz-card"><h3>Dashboard could not load</h3><p class="s">'+esc(e.message||e)+'</p></div>';showToast('⚠ '+String(e.message||e).slice(0,140),6000);}};
+})();
+</script>
 </body>
 </html>
