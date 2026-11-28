@@ -102,6 +102,7 @@ app.get('/feed.xml', instant.feedRoute());
 app.get('/rss.xml', instant.feedRoute());
 require('./livescores-service').register(app);
 app.get('/news-sitemap.xml', instant.newsSitemapRoute());
+app.get('/latest-sitemap.xml', instant.latestSitemapRoute());
 require('./team-service').register(app);
 require('./push-service').register(app);
 app.get('/posts/:slug', instant.handler('post'));
@@ -123,7 +124,7 @@ app.use('/artists', express.static(path.join(__dirname, 'artists'), { extensions
 app.use('/uploads', express.static(UPLOADS_DIR));
 app.use('/images', express.static(path.join(__dirname, 'images'), { maxAge: '7d' }));
 app.get('/sitemap.xml', async (req, res) => {
-  try { res.set('Cache-Control', 'public, max-age=300').type('application/xml').send(await instant.sitemap()); }
+  try { res.set('Cache-Control', 'public, max-age=60').type('application/xml').send(await instant.sitemap()); }
   catch (e) { res.sendFile(path.join(__dirname, 'sitemap.xml')); }
 });
 app.get('/data/home.json', async (req, res, next) => {

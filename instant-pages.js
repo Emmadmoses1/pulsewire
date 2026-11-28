@@ -406,7 +406,7 @@ async function page(kind, slug) {
 }
 const day = (ms) => { const n = Number(ms); const d = new Date(isNaN(n) ? ms : n); return isNaN(d) ? '' : d.toISOString().slice(0, 10); };
 async function sitemap() {
-  const doc = await getDoc(60000);
+  const doc = await getDoc(15000);
   const rows = [[SITE + '/', ''], [SITE + '/artists.html', ''], [SITE + '/about.html', ''], [SITE + '/contact.html', ''], [SITE + '/dmca.html', ''], [SITE + '/privacy-policy.html', ''], [SITE + '/terms.html', '']];
   for (const p of doc.posts || []) if (p.slug && seoState(doc, p).index) rows.push([SITE + '/posts/' + p.slug + '.html', day(p.createdAt)]);
   for (const c of categoryList(doc)) if ((typeof seoState !== 'function' ? c.all.length : c.good.length) >= CAT_MIN_INDEX) rows.push([SITE + '/category/' + c.slug, day(c.latest)]);
@@ -416,6 +416,21 @@ async function sitemap() {
   for (const a of doc.artists || []) if (a.slug) rows.push([SITE + '/artists/' + a.slug + '.html', day(a.createdAt)]);
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     rows.map(([u, d]) => '  <url><loc>' + esc(u) + '</loc>' + (d ? '<lastmod>' + d + '</lastmod>' : '') + '</url>').join('\n') + '\n</urlset>\n';
+}
+// Fresh-content sitemap: everything published in the last 7 days (posts, songs, albums, artists), exact times, 1 minute cache
+async function latestSitemap() {
+  const doc = await getDoc(15000), since = Date.now() - 7 * 864e5, rows = [[SITE + '/', Date.now()]];
+  const t = (x) => Number(x.createdAt) || 0;
+  for (const p of doc.posts || []) if (p && p.slug && t(p) > since && (p.pinned || seoState(doc, p).index)) rows.push([SITE + '/posts/' + safeId(p.slug) + '.html', t(p)]);
+  for (const s of doc.songs || []) if (s && s.slug && t(s) > since) rows.push([SITE + '/songs/' + safeId(s.slug) + '.html', t(s)]);
+  for (const a of doc.artists || []) if (a && a.slug && t(a) > since) rows.push([SITE + '/artists/' + safeId(a.slug) + '.html', t(a)]);
+  try { const W = require('./public/wz-home.js'); for (const r of W.releases((doc.songs || []).filter((s) => t(s) > since))) if (r.kind === 'album') rows.push([SITE + '/albums/' + W.albumSlug(r.name, r.id) + '.html', Number(r.t) || Date.now()]); } catch (e) { /* albums optional */ }
+  rows.sort((x, y) => y[1] - x[1]);
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    rows.slice(0, 1000).map(([u, m]) => '  <url><loc>' + esc(u) + '</loc><lastmod>' + new Date(m).toISOString() + '</lastmod></url>').join('\n') + '\n</urlset>\n';
+}
+function latestSitemapRoute() {
+  return async (req, res, next) => { try { res.set('Cache-Control', 'public, max-age=60').type('application/xml; charset=utf-8').send(await latestSitemap()); } catch (e) { next(); } };
 }
 async function dbJson() {
   const doc = await getDoc(20000);
@@ -739,4 +754,4 @@ function startIndexNowWatcher() {
   if (watching) return;
   watching = true; refreshDoc().catch(() => {}); setTimeout(checkNew, 15000); setInterval(checkNew, 60000); }
 
-module.exports = { docStatus, probeDoc, newsSitemapRoute, feedRoute, homeRoute, artistsRoute, categoryRoute, albumRoute, musicRoute, homePayload, dbDoc: () => getDoc(45000), startIndexNowWatcher, page, sitemap, dbJson, handler, _cache: () => cache, _reset: () => { cache = { t: 0, doc: null }; } };
+module.exports = { docStatus, probeDoc, newsSitemapRoute, latestSitemapRoute, latestSitemap, feedRoute, homeRoute, artistsRoute, categoryRoute, albumRoute, musicRoute, homePayload, dbDoc: () => getDoc(45000), startIndexNowWatcher, page, sitemap, dbJson, handler, _cache: () => cache, _reset: () => { cache = { t: 0, doc: null }; } };
