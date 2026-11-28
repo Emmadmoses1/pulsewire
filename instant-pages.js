@@ -217,6 +217,8 @@ function postNav(doc, post) {
   hot.sort((a, b) => (Number(b.views) || 0) - (Number(a.views) || 0));
   return { prev: prev && slim(prev), next: next && slim(next), trending: hot.slice(0, 5).map(slim) };
 }
+// some posts were saved with their HTML tags escaped (&lt;p&gt;): turn them back into real tags
+const unesc = (c) => { c = String(c == null ? '' : c); return /&lt;\/?(p|strong|br|div|h[1-6]|em|b|a|ul|ol|li|img|span)\b/i.test(c) ? c.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&') : c; };
 function ssrArticle(post, doc) {
   const cat = esc(post.category || ''), title = esc(post.title || '');
   const catLink = '<a href="/category/' + catSlug(post.category) + '">' + cat + '</a>';
@@ -226,7 +228,7 @@ function ssrArticle(post, doc) {
     '<div class="article-cat-tag">' + cat + '</div><h1 class="article-title">' + title + '</h1>' +
     '<div class="views-bar byline">' + bylineHtml(post) + '</div>' +
     (/^https?:\/\//i.test(post.coverImage || '') ? '<img src="' + esc(coverImg(post.coverImage)) + '" class="article-cover" decoding="async" fetchpriority="high" alt="' + title + '">' : '') +
-    '<div class="article-body">' + (post.content || '') + '</div>' + authorBox(post) +
+    '<div class="article-body">' + unesc(post.content || '') + '</div>' + authorBox(post) +
     (rel.length ? '<div class="related-section"><h3 class="related-title">More from ' + cat + '</h3>' +
       rel.map((r) => '<p><a href="/posts/' + safeId(r.slug) + '.html">' + esc(r.title || '') + '</a></p>').join('') + '</div>' : '') +
     (nav.trending.length ? '<div class="related-section"><h3 class="related-title">Trending now</h3>' + nav.trending.map((r) => '<p><a href="/posts/' + safeId(r.slug) + '.html">' + esc(r.title) + '</a></p>').join('') + '</div>' : '');

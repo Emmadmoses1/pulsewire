@@ -186,7 +186,7 @@ html[data-fs="2"] .article-body{font-size:clamp(20px,3vw,24px)!important}
 .cm-count{font-size:11px;color:var(--muted);text-align:right;margin:-4px 0 8px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/css/wz-theme.css?v=3">
+<link rel="stylesheet" href="/css/wz-theme.css?v=4">
 <link rel="stylesheet" href="/css/wz-type.css?v=1">
 <link rel="stylesheet" href="/css/wz-pro.css?v=1">
 </head>
@@ -259,6 +259,7 @@ async function saveDB(db){
 
 function wzFixDetails(c){
   c=String(c==null?'':c);
+  if(/&lt;\/?(p|strong|br|div|h[1-6]|em|b|a|ul|ol|li|img|span)\b/i.test(c))c=c.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&');
   if(c.indexOf('class="song-details"')>-1)return c;
   var m=/Song Details/i.exec(c);if(!m)return c;
   var head=c.slice(0,m.index),tail=c.slice(m.index);

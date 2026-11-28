@@ -150,3 +150,7 @@ html[data-fs="2"] .article-body{font-size:clamp(17.5px,2.6vw,20px)!important}
 .logo,.logo a{font-size:19px!important}
 .nav a,.navbar nav a{font-size:11px!important}
 .dz-head h1{font-size:18px!important}
+/* cover v4: show the whole cover image, never crop it; keep body text one size */
+html body .article-cover,html body .article-cover img{aspect-ratio:auto!important;height:auto!important;max-height:none!important;object-fit:contain!important;width:100%!important}
+.article-body p,.article-body p strong,.article-body p b{font-size:1em!important;line-height:inherit!important}
+.article-body>p:first-of-type>strong:only-child{font-size:1.02em!important}
