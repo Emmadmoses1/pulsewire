@@ -119,6 +119,14 @@ function ogImage(u) {
   if (u.indexOf(SITE) === 0) return u;
   return 'https://wsrv.nl/?url=' + encodeURIComponent(u) + '&w=1200&h=630&fit=cover&output=jpg&q=80';
 }
+// Full, UNCROPPED cover for the article page (ogImage above is a 1200x630 crop, only meant for link previews / Google)
+function coverImg(u) {
+  u = String(u == null ? '' : u).trim().replace(/&amp;/g, '&');
+  if (u.startsWith('//')) u = 'https:' + u;
+  if (/^https?:\/\/res\.cloudinary\.com\//i.test(u) && u.indexOf('/image/upload/') > -1) return u.replace('/image/upload/', '/image/upload/f_auto,q_auto,w_1000/').replace(/^http:/, 'https:');
+  if (u.indexOf(SITE) === 0) return u;
+  return 'https://wsrv.nl/?url=' + encodeURIComponent(u) + '&w=1000&output=webp&q=80';
+}
 const plain = (h) => String(h == null ? '' : h).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
 const safeId = (v) => String(v == null ? '' : v).replace(/[^\w.-]/g, '');
@@ -217,7 +225,7 @@ function ssrArticle(post, doc) {
   return '<div class="article-breadcrumb"><a href="/">Home</a> <span>/</span> ' + catLink + '</div>' +
     '<div class="article-cat-tag">' + cat + '</div><h1 class="article-title">' + title + '</h1>' +
     '<div class="views-bar byline">' + bylineHtml(post) + '</div>' +
-    (/^https?:\/\//i.test(post.coverImage || '') ? '<img src="' + esc(ogImage(post.coverImage)) + '" class="article-cover" alt="' + title + '">' : '') +
+    (/^https?:\/\//i.test(post.coverImage || '') ? '<img src="' + esc(coverImg(post.coverImage)) + '" class="article-cover" decoding="async" fetchpriority="high" alt="' + title + '">' : '') +
     '<div class="article-body">' + (post.content || '') + '</div>' + authorBox(post) +
     (rel.length ? '<div class="related-section"><h3 class="related-title">More from ' + cat + '</h3>' +
       rel.map((r) => '<p><a href="/posts/' + safeId(r.slug) + '.html">' + esc(r.title || '') + '</a></p>').join('') + '</div>' : '') +
