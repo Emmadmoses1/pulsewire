@@ -151,6 +151,7 @@ function breadcrumbLd(post) {
   return { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items };
 }
 // ---- Search quality rules: only strong, unique posts are offered to Google ----
+const SEO_INDEX_AUTO = process.env.WZ_INDEX_AUTO === '1'; // imported stories (auto:true) are not offered to Google unless this is 1
 const SEO_MIN_TEXT = 300; // posts with less text (and no audio/video) are kept for readers but hidden from Google
 const normTitle = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const hasMedia = (p) => [p.musicFile, p.videoFile].some((v) => v && v !== 'None');
@@ -175,7 +176,8 @@ function seoState(doc, post) {
   const main = seoBestMap(doc).get(normTitle(post.title));
   const dupOf = main && main.slug !== post.slug ? main.slug : null;
   const thin = !hasMedia(post) && textLen(post) < SEO_MIN_TEXT;
-  return { dupOf, thin, index: !dupOf && !thin };
+  const auto = !SEO_INDEX_AUTO && !!post.auto && !post.pinned;
+  return { dupOf, thin, auto, index: !dupOf && !thin && !auto };
 }
 // ---- Author line + author box (same look on the server page and in the browser) ----
 const authorName = (p) => String(p.authorName || 'WAVZO Newsroom');
@@ -239,13 +241,24 @@ function renderPost(doc, post) {
   const url = SITE + '/posts/' + (st.dupOf ? safeId(st.dupOf) : slug) + '.html';
   let page = put(read('post.html'), '<title>WAVZO</title>', head({
     title: esc(post.title || 'WAVZO') + ' — WAVZO', desc: attr(post.excerpt || plain(post.content), 200), url, type: 'article',
-    ogTitle: esc(post.title || 'WAVZO'), image: esc(ogImage(post.coverImage)), ld: [postLd(post, url), breadcrumbLd(post)], robots: st.thin && !st.dupOf ? 'noindex,follow' : ''
+    ogTitle: esc(post.title || 'WAVZO'), image: esc(ogImage(post.coverImage)), ld: [postLd(post, url), breadcrumbLd(post)], robots: (st.thin || st.auto) && !st.dupOf ? 'noindex,follow' : ''
   }));
   page = put(page, "let slug=new URLSearchParams(window.location.search).get('slug');", "const slug='" + slug + "';");
   page = put(page, '<div class="article-inner" id="articleInner"></div>', '<div class="article-inner" id="articleInner">' + ssrArticle(post, doc) + '</div>');
   const same = (doc.posts || []).filter((p) => p.slug !== post.slug && p.category === post.category).slice(-3)
     .map((p) => ({ slug: p.slug, title: p.title, category: p.category, coverImage: p.coverImage, date: p.date }));
   return put(page, "const CACHE_KEY='pw_posts';", "const CACHE_KEY='pw_posts';\nconst PREPOST=" + js({ post, related: same, more: postNav(doc, post) }) + ';');
+}
+function songAbout(song, aname, artist, title) {
+  const W = require('./public/wz-home.js'), type = /album/i.test(song.type || '') ? 'track' : (/ep/i.test(song.type || '') ? 'EP track' : 'song');
+  const bits = [esc(title) + ' is a ' + (song.genre || artist.genre ? esc(String(song.genre || artist.genre)) + ' ' : '') + type + ' by ' + esc(aname)];
+  if (song.album && !/^(single|none)$/i.test(String(song.album))) bits[0] += ', from the album ' + esc(W.dec(song.album));
+  if (song.year) bits[0] += ', released in ' + esc(String(song.year));
+  bits[0] += '.';
+  bits.push('You can listen to it online and download the MP3 for free on WAVZO, the home of Nigerian music.');
+  const bio = String(artist.bio || '').replace(/\s+/g, ' ').trim();
+  if (bio) bits.push('<b>About ' + esc(aname) + ':</b> ' + esc(bio.length > 320 ? bio.slice(0, 320).replace(/\s+\S*$/, '') + '\u2026' : bio));
+  return '<section class="song-about" style="margin:0 0 18px;font-size:15px;line-height:1.7"><h2 style="font-size:16px;margin:0 0 6px">About this ' + type + '</h2><p style="margin:0 0 8px">' + bits.join('</p><p style="margin:0 0 8px">') + '</p></section>';
 }
 function renderSong(doc, song) {
   const artist = (doc.artists || []).find((a) => a.id === song.artistId) || {};
@@ -255,7 +268,7 @@ function renderSong(doc, song) {
   const songLd = { '@context': 'https://schema.org', '@type': 'MusicRecording', name: title, url, byArtist: { '@type': 'MusicGroup', name: aname }, image: ogImage(song.cover), datePublished: song.year || undefined, genre: song.genre || undefined,
     inAlbum: song.albumId ? { '@type': 'MusicAlbum', name: W5.dec(song.album || ''), url: SITE + '/albums/' + W5.albumSlug(song.album, song.albumId) + '.html' } : undefined };
   let page = put(read('song.html'), '<title>WAVZO</title>', head({
-    title: esc(title) + ' — ' + esc(aname) + ' | WAVZO', desc: attr(song.excerpt || (title + ' by ' + aname), 200), url, type: 'music.song', ld: songLd,
+    title: esc(title) + ' — ' + esc(aname) + ' | WAVZO', desc: attr(song.excerpt || (title + ' by ' + aname + (song.genre ? ' - ' + song.genre : '') + '. Listen online and download the MP3 free on WAVZO.'), 200), url, type: 'music.song', ld: songLd,
     ogTitle: esc(title) + ' — ' + esc(aname), image: esc(ogImage(song.cover))
   }));
   page = put(page, "const songId='__SONG_ID__';", "const songId='" + safeId(song.id) + "';");
@@ -287,7 +300,7 @@ function renderSong(doc, song) {
     const more = (doc.songs || []).filter((s) => s && s.slug && s.id !== song.id && s.artistId === song.artistId && !(song.albumId && s.albumId === song.albumId)).sort((a, b) => (+b.createdAt || 0) - (+a.createdAt || 0)).slice(0, 6);
     if (more.length) moreBox = '<div style="margin:0 0 18px"><div style="font-weight:800;font-size:15px;margin-bottom:8px">More from ' + esc(aname) + '</div><div style="display:grid;gap:8px">' + more.map((s) => '<a href="/songs/' + safeId(s.slug) + '.html" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid rgba(128,128,128,.25);border-radius:12px;color:inherit;text-decoration:none"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:14px">' + esc(W5.dec(s.title)) + '</span><span style="color:#e11;font-weight:800;font-size:12px">Download</span></a>').join('') + '</div></div>';
   }
-  page = put(page, '<p class="article-body" id="songExcerpt"></p>', '<p class="article-body" id="songExcerpt"></p>' + moreBox);
+  page = put(page, '<p class="article-body" id="songExcerpt"></p>', '<p class="article-body" id="songExcerpt"></p>' + songAbout(song, aname, artist, title) + moreBox);
   page = put(page, "<p style=\"margin-top:-10px;margin-bottom:20px\"><a id=\"artistLink\" style=\"font-weight:700;color:#e11\"></a></p>", "<p style=\"margin-top:-10px;margin-bottom:20px\"><a id=\"artistLink\" style=\"font-weight:700;color:#e11\"></a></p>" + playerBox + albumBox);
   const pre = js({ song: Object.assign({}, song, { title: title }), artist: artist.id ? artist : null, titles: (doc.posts || []).slice(0, 6).map((p) => p.title || '') });
   return put(page, "const songId='" + safeId(song.id) + "';", "const songId='" + safeId(song.id) + "';\nconst PRE=" + pre + ';');
