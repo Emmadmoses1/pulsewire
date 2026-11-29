@@ -77,6 +77,21 @@ function register(app, instant, wc) {
       res.json(view(p, key));
     } catch (e) { res.status(503).json({ ok: false }); }
   });
+  // artists with a birthday (stored as "MM-DD" on the artist) today or in the next 7 days, Lagos time
+  app.get('/api/birthdays', async (req, res) => {
+    try {
+      const doc = await instant.dbDoc(), now = new Date(Date.now() + 3600e3), y = now.getUTCFullYear();
+      const t0 = Date.UTC(y, now.getUTCMonth(), now.getUTCDate()), today = [], soon = [];
+      for (const a of doc.artists || []) {
+        const m = /^(\d{2})-(\d{2})$/.exec(String(a.bday || '')); if (!m || !a.slug) continue;
+        let d = Date.UTC(y, +m[1] - 1, +m[2]); if (d < t0) d = Date.UTC(y + 1, +m[1] - 1, +m[2]);
+        const n = Math.round((d - t0) / 864e5), o = { name: String(a.name || ''), slug: String(a.slug), url: '/artists/' + encodeURIComponent(String(a.slug)) + '.html', photo: typeof a.photo === 'string' && /^(https?:)?\//.test(a.photo) ? a.photo : '', genre: String(a.genre || ''), in: n };
+        if (n === 0) today.push(o); else if (n <= 7) soon.push(o);
+      }
+      soon.sort((p, q) => p.in - q.in);
+      res.set('Cache-Control', 'public, max-age=300').json({ ok: true, today: today.slice(0, 6), soon: soon.slice(0, 5) });
+    } catch (e) { res.json({ ok: true, today: [], soon: [] }); }
+  });
   setInterval(() => flush(), 20000).unref();
 }
 module.exports = { register, _view: view, weekOf };
