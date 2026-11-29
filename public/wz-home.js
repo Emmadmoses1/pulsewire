@@ -70,7 +70,7 @@
     var link = al ? '/albums/' + albumSlug(r.name, r.id) + '.html' : '/songs/' + safe(s.slug) + '.html';
     var im = IMG(cover, 320, 320), fresh = r.t > 0 && (now || Date.now()) - r.t < 7 * 864e5;
     return '<a class="rel" href="' + link + '"><span class="rc">' + (im ? '<img src="' + esc(im) + '" data-o="' + esc(cover) + '" onerror="this.onerror=null;this.src=this.dataset.o" width="320" height="320" loading="lazy" alt="">' : '<span class="mph">\uD83C\uDFB5</span>') +
-      (al ? '<em class="rtag">ALBUM \u00B7 ' + r.tracks.length + ' tracks</em>' : '') + (fresh ? '<em class="rnew">NEW</em>' : '') + '</span><b>' + esc(dec(title)) + '</b><small>' + esc(am[aid] ? am[aid].name : '') + '</small></a>';
+      (al ? '<em class="rtag">ALBUM \u00B7 ' + r.tracks.length + ' tracks</em>' : '') + (fresh ? '<em class="rnew">NEW</em>' : '') + (al ? '' : heart(s, am)) + '</span><b>' + esc(dec(title)) + '</b><small>' + esc(am[aid] ? am[aid].name : '') + '</small></a>';
   }
   // MUSIC / GOSPEL stories that carry a downloadable audio file can headline the "New song" card too
   function audioPost(p) {
@@ -104,6 +104,11 @@
       (al ? 'NEW ALBUM \u00B7 ' + r.tracks.length + ' TRACKS' : 'NEW SONG') + '</em><b>' + esc(title) + '</b><small>' + esc(am[aid] ? am[aid].name : '') + '</small><i>' + (al ? 'Open album \u2192' : 'Download \u2192') + '</i></span></span></a>';
   }
   // play + favorite buttons on a song row (the play button needs a hosted audio file)
+  function heart(s, am) {
+    var u = String(s.downloadUrl || ''), ok = /^https:\/\/res\.cloudinary\.com\//.test(u), art = am && am[s.artistId] ? am[s.artistId].name : '';
+    var t = { key: safe(s.slug), title: dec(s.title), artist: art, cover: IMG(s.cover, 320, 320) || '', src: ok ? u : '', url: '/songs/' + safe(s.slug) + '.html' };
+    return '<button type="button" class="hrt" data-wz-fav="' + esc(t.key) + '" data-wz-t="' + esc(JSON.stringify(t)) + '" aria-label="Favorite">\u2665</button>';
+  }
   function acts(s, am) {
     var u = String(s.downloadUrl || ''), ok = /^https:\/\/res\.cloudinary\.com\//.test(u), art = am[s.artistId] ? am[s.artistId].name : '';
     var t = { key: safe(s.slug), title: dec(s.title), artist: art, cover: IMG(s.cover, 320, 320) || '', src: ok ? u : '', url: '/songs/' + safe(s.slug) + '.html' };

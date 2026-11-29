@@ -51,7 +51,7 @@ function payloadFor(p, extra) {
 async function loadSubs() {
   try {
     const doc = await dbGet('public');
-    (doc.pushSubs || []).forEach((a) => { if (Array.isArray(a) && a[0] && !subs.has(a[0])) subs.set(a[0], { endpoint: a[0], keys: { p256dh: a[1], auth: a[2] }, t: a[3] || 0 }); });
+    (doc.pushSubs || []).forEach((a) => { if (Array.isArray(a) && a[0] && !subs.has(a[0])) subs.set(a[0], { endpoint: a[0], keys: { p256dh: a[1], auth: a[2] }, t: a[3] || 0, f: Array.isArray(a[4]) ? a[4] : [] }); });
   } catch (e) { say('Could not load subscribers: ' + e.message); }
 }
 async function flush() {
@@ -59,7 +59,7 @@ async function flush() {
   try {
     const doc = await dbGet(MASTER()), all = new Map();
     (doc.pushSubs || []).forEach((a) => { if (Array.isArray(a) && a[0] && !removed.has(a[0])) all.set(a[0], a); });
-    subs.forEach((s) => all.set(s.endpoint, [s.endpoint, s.keys.p256dh, s.keys.auth, s.t]));
+    subs.forEach((s) => all.set(s.endpoint, [s.endpoint, s.keys.p256dh, s.keys.auth, s.t, s.f || []]));
     removed.forEach((e) => all.delete(e));
     doc.pushSubs = [...all.values()].sort((a, b) => (b[3] || 0) - (a[3] || 0)).slice(0, MAX_SUBS);
     await dbPut(doc, MASTER());
@@ -70,7 +70,7 @@ function addSub(s) {
   const e = String((s && s.endpoint) || ''), k = (s && s.keys) || {};
   if (!/^https:\/\//.test(e) || e.length > 700 || !/^[\w-]{60,100}={0,2}$/.test(String(k.p256dh || '')) || !/^[\w-]{10,40}={0,2}$/.test(String(k.auth || ''))) return false;
   if (!subs.has(e) && subs.size >= MAX_SUBS) return false;
-  subs.set(e, { endpoint: e, keys: { p256dh: k.p256dh, auth: k.auth }, t: Date.now() }); removed.delete(e); dirty = true;
+  subs.set(e, { endpoint: e, keys: { p256dh: k.p256dh, auth: k.auth }, t: Date.now(), f: (subs.get(e) && subs.get(e).f) || [] }); removed.delete(e); dirty = true;
   return true;
 }
 
@@ -107,6 +107,26 @@ async function notifyNew(posts, doc) {
   lastSent = now; say('Sent "' + clip(el[0].title, 40) + '" to ' + r.sent + ' device(s)' + (r.failed ? ', ' + r.failed + ' failed' : ''));
 }
 
+// a followed artist posted a new song: alert only the people who follow that artist (at most 20 alerts an hour)
+const songHourly = [];
+async function notifyNewSongs(songs, doc) {
+  const c = Object.assign({ enabled: true }, (doc && doc.push) || {});
+  if (!c.enabled || !setup() || !subs.size) return;
+  const am = {}; ((doc && doc.artists) || []).forEach((a) => { am[a.id] = a; });
+  for (const sg of (songs || [])) {
+    if (!sg || !sg.slug || !sg.artistId || notified.has('song:' + sg.slug)) continue;
+    notified.add('song:' + sg.slug);
+    const who = [...subs.values()].filter((s) => (s.f || []).indexOf(sg.artistId) > -1);
+    if (!who.length) continue;
+    const now = Date.now(); while (songHourly.length && now - songHourly[0] > 3600e3) songHourly.shift();
+    if (songHourly.length >= 20) { say('Hourly song-alert limit reached'); return; }
+    songHourly.push(now);
+    const name = (am[sg.artistId] && am[sg.artistId].name) || 'An artist you follow';
+    const r = await sendTo(who, { title: name + ' just dropped a new song', body: clip(sg.title, 120), url: SITE + '/songs/' + String(sg.slug).replace(/[^\w.%-]/g, '') + '.html?utm_source=push', image: bigImg(sg.cover), icon: SITE + '/images/wavzo-icon-192.png', badge: SITE + '/images/wavzo-favicon-32.png', tag: 'song-' + sg.slug });
+    say('New song "' + clip(sg.title, 40) + '" sent to ' + r.sent + ' follower(s) of ' + name);
+  }
+}
+
 function register(app) {
   const owner = (req) => { const k = MASTER(), h = String(req.get('x-master-key') || ''); return !!k && h.length === k.length && crypto.timingSafeEqual(Buffer.from(h), Buffer.from(k)); };
   const rate = new Map();
@@ -116,6 +136,18 @@ function register(app) {
     if (t.length >= 30) return res.status(429).json({ ok: false });
     t.push(n); rate.set(ip, t);
     res.json({ ok: ready() && addSub(req.body) });
+  });
+  // follow / unfollow an artist for this device
+  app.post('/api/push/follow', J, (req, res) => {
+    const ip = String(req.get('x-forwarded-for') || req.ip || '').split(',')[0].trim(), n = Date.now(), t = (rate.get(ip) || []).filter((x) => n - x < 3600e3);
+    if (t.length >= 60) return res.status(429).json({ ok: false });
+    t.push(n); rate.set(ip, t);
+    const b = req.body || {}, e = String(b.endpoint || ''), id = String(b.artistId || ''), sub = subs.get(e);
+    if (!sub || !/^[\w-]{1,40}$/.test(id)) return res.json({ ok: false });
+    const f = (sub.f || []).filter((x) => x !== id);
+    if (b.on) f.unshift(id);
+    sub.f = f.slice(0, 100); dirty = true;
+    res.json({ ok: true });
   });
   app.post('/api/push/unsubscribe', J, (req, res) => {
     const e = String((req.body && req.body.endpoint) || '');
@@ -153,4 +185,4 @@ function start() {
   loadSubs();
   setInterval(flush, 60000).unref();
 }
-module.exports = { register, start, notifyNew, addSub, payloadFor, bigImg, _subs: subs, _flush: flush };
+module.exports = { register, start, notifyNew, notifyNewSongs, addSub, payloadFor, bigImg, _subs: subs, _flush: flush };

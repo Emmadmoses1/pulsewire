@@ -103,7 +103,7 @@ function head(o) {
     '  <meta name="twitter:title" content="' + o.ogTitle + '">\n  <meta name="twitter:description" content="' + o.desc + '">\n  <meta name="twitter:image" content="' + o.image + '">\n  <meta name="twitter:image:alt" content="' + o.ogTitle + '">' +
     (o.robots ? '\n  <meta name="robots" content="' + o.robots + '">' : '') +
     (o.ld ? '\n  <script type="application/ld+json">' + js(o.ld) + '</script>' : '') +
-    '\n  <script src="/wz-share.js" defer></script>';
+    '\n  <script src="/wz-share.js" defer></script>\n  <script src="/wz-fav.js" defer></script>\n  <script src="/wz-follow.js" defer></script>';
 }
 const DEFAULT_IMG = SITE + '/images/wavzo-og-image.png';
 // Share-ready image: always https, 1200x630, small enough for WhatsApp (< 300 KB)
@@ -259,6 +259,12 @@ function renderSong(doc, song) {
     ogTitle: esc(title) + ' — ' + esc(aname), image: esc(ogImage(song.cover))
   }));
   page = put(page, "const songId='__SONG_ID__';", "const songId='" + safeId(song.id) + "';");
+  {
+    const u = String(song.downloadUrl || ''), ok = /^https:\/\/res\.cloudinary\.com\//.test(u);
+    const wzT = { key: slug, title, artist: aname, cover: sqImg(song.cover, 320) || '', src: ok ? u : '', url: '/songs/' + slug + '.html' };
+    page = put(page, '<img id="songCover" class="article-cover" src="" alt="">', '<img id="songCover" class="article-cover" src="" alt="">\n    <div class="wz-acts"><button type="button" class="hrt wide" data-wz-fav="' + esc(slug) + '" data-wz-t="' + esc(JSON.stringify(wzT)) + '">\u2665 Save</button>' +
+      (artist.id ? '<button type="button" class="wz-follow" data-wz-follow="' + esc(safeId(artist.id)) + '" data-wz-name="' + esc(aname) + '">\uD83D\uDD14 Follow ' + esc(aname) + '</button>' : '') + '</div>');
+  }
   let albumBox = '';
   if (song.albumId) {
     const W = require('./public/wz-home.js');
@@ -321,7 +327,7 @@ function artistLd(doc, artist, url) {
 function artistSsr(page, artist, songs, name) {
   const im = sqImg(artist.photo, 400);
   page = put(page, '<h1 class="article-title" id="artistName" style="margin-bottom:4px"></h1>', '<h1 class="article-title" id="artistName" style="margin-bottom:4px">' + esc(name) + '</h1>');
-  page = put(page, '<span class="article-cat-tag" id="artistGenre"></span>', '<span class="article-cat-tag" id="artistGenre">' + esc(artist.genre || '') + '</span>');
+  page = put(page, '<span class="article-cat-tag" id="artistGenre"></span>', '<button type="button" class="wz-follow" data-wz-follow="' + esc(safeId(artist.id)) + '" data-wz-name="' + esc(name) + '">\uD83D\uDD14 Follow</button> <span class="article-cat-tag" id="artistGenre">' + esc(artist.genre || '') + '</span>');
   page = put(page, '<p class="article-body" id="artistBio"></p>', '<p class="article-body" id="artistBio">' + esc(artist.bio || '') + '</p>');
   page = put(page, '<span id="crumbArtist"></span>', '<span id="crumbArtist">' + esc(name) + '</span>');
   if (im) page = put(page, '<img id="artistPhoto" src="" alt="" style="width:96px;height:96px;border-radius:50%;object-fit:cover;flex-shrink:0;display:none">', '<img id="artistPhoto" src="' + esc(im) + '" alt="' + esc(name) + '" style="width:96px;height:96px;border-radius:50%;object-fit:cover;flex-shrink:0">');
@@ -689,7 +695,7 @@ function renderMusic(doc, mode, pageNo) {
     '.nav{display:flex;align-items:center;justify-content:space-between;margin:22px 0}.pg{background:#e11;color:#fff;font-weight:700;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:14px}.pn{font-size:13px;color:#555}' +
     REL_CSS + '</style>\n</head>\n<body>\n<div class="wrap">\n<div class="top"><a class="brand" href="/">WAV<span>ZO</span></a><a href="/" style="font-size:13px;font-weight:700;color:#e11;text-decoration:none">Home</a></div>\n' +
     SF + '<h1>' + esc(h1) + '</h1>\n<p class="sub">' + esc(desc) + '</p>\n<div class="chips">' + chip('', 'All') + chip('albums', 'Albums') + chip('singles', 'Singles') + '</div>\n' +
-    (cards ? '<div class="relgrid">' + cards + '</div>' : '<p class="sub">Nothing here yet.</p>') + '\n<div class="nav">' + nav + '</div>\n</div>\n</body>\n</html>\n';
+    (cards ? '<div class="relgrid">' + cards + '</div>' : '<p class="sub">Nothing here yet.</p>') + '\n<div class="nav">' + nav + '</div>\n</div>\n<script src="/wz-fav.js" defer></script>\n</body>\n</html>\n';
 }
 function musicRoute() {
   return async (req, res, next) => {
@@ -733,6 +739,9 @@ function pushNew(doc, rows) {
     const slugs = new Set(rows.filter((r) => r.url.indexOf('/posts/') > -1).map((r) => r.url.split('/posts/')[1].replace(/\.html$/, '')));
     const posts = (doc.posts || []).filter((p) => slugs.has(p.slug));
     if (posts.length) require('./push-service').notifyNew(posts, doc).catch(() => {});
+    const sslugs = new Set(rows.filter((r) => r.url.indexOf('/songs/') > -1).map((r) => r.url.split('/songs/')[1].replace(/\.html$/, '')));
+    const songs = (doc.songs || []).filter((x) => sslugs.has(x.slug));
+    if (songs.length) require('./push-service').notifyNewSongs(songs, doc).catch(() => {});
   } catch (e) { /* notifications are optional */ }
 }
 async function checkNew() {

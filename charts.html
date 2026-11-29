@@ -66,7 +66,7 @@ h1{font-size:clamp(30px,6vw,46px);font-weight:900;line-height:1.05;letter-spacin
 
   /* Preferred: the Worker's weekly chart. Fallback: all-time counters from the site data (until the /charts route is added). */
   function fromWorker(){
-    return fetch(API+'/charts',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){
+    return fetch('/api/charts',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){
       if(!j||!j.top)throw 0; return {weekly:true,top:j.top,trending:j.trending||[]};});
   }
   function fromCounters(){
@@ -90,7 +90,7 @@ h1{font-size:clamp(30px,6vw,46px);font-weight:900;line-height:1.05;letter-spacin
         '<div class="mt"><a href="'+esc(t.url)+'">'+esc(t.title)+'</a><small>'+esc(t.artist||'WAVZO')+'</small></div>'+mv+
         '<button class="pl" aria-label="Play '+esc(t.title)+'" data-wz-list="chart" data-wz-play=\''+esc(JSON.stringify(track))+'\'>'+PLAY+'</button></div>';
     }).join('');
-    document.getElementById('note').textContent=data.weekly?'Ranked by the last 7 days: a play counts 2, a download 3, a share 2, a view 1. Updated every few minutes.':'Showing all-time downloads for now. Weekly ranking switches on automatically once the site connects the weekly chart.';
+    document.getElementById('note').textContent=data.weekly?'Ranked by downloads and views over the last 7 days. Arrows compare with the week before. Updated daily.':'Showing all-time downloads for now. Weekly ranking switches on automatically once the site connects the weekly chart.';
   }
   function tab(v){view=v;document.getElementById('tTop').setAttribute('aria-selected',v==='top');document.getElementById('tTrend').setAttribute('aria-selected',v==='trend');render();}
   document.getElementById('tTop').onclick=function(){tab('top');}; document.getElementById('tTrend').onclick=function(){tab('trend');};
