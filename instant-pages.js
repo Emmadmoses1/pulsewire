@@ -752,6 +752,18 @@ async function checkNew() {
   } catch (e) { console.log('IndexNow check failed: ' + e.message); }
 }
 // called by the admin right after publishing: reload the data now, then tell search engines + push
+// small ready-made summary for the admin dashboard (built from the server's own copy of the data, so it opens instantly)
+function dashLite(doc) {
+  const posts = doc.posts || [], S = { ok: true, dbOk: true, total: posts.length, views: 0, downloads: 0, audio: 0, video: 0, cats: {}, postDays: [] };
+  const ms = (p) => { const t = Number(p.createdAt); if (t > 1e12) return t; const d = Date.parse(p.date || ''); return isNaN(d) ? 0 : d; };
+  posts.forEach((p) => { const v = +p.views || 0; S.views += v; S.downloads += (+p.downloads || 0); if (p.musicFile) S.audio++; if (p.videoFile) S.video++; const c = p.category || 'OTHER', o = S.cats[c] || (S.cats[c] = { views: 0, count: 0 }); o.views += v; o.count++; const m = ms(p); if (m) S.postDays.push(new Date(m).toISOString().slice(0, 10)); });
+  S.songs = (doc.songs || []).length; S.artists = (doc.artists || []).length;
+  const card = (p) => ({ title: p.title, cat: p.category, img: p.coverImage, views: +p.views || 0, ms: ms(p) });
+  S.top = posts.slice().sort((a, b) => (+b.views || 0) - (+a.views || 0)).slice(0, 6).map(card);
+  S.recent = posts.slice().sort((a, b) => ms(b) - ms(a)).slice(0, 6).map(card);
+  S.countries = Object.keys(doc.countryViews || {}).map((k) => ({ code: k, v: +doc.countryViews[k] || 0 })).sort((a, b) => b.v - a.v).slice(0, 12);
+  return S;
+}
 let lastKick = 0;
 async function kick() {
   if (Date.now() - lastKick < 3000) return { skipped: true };
@@ -765,4 +777,4 @@ function startIndexNowWatcher() {
   if (watching) return;
   watching = true; refreshDoc().catch(() => {}); setTimeout(checkNew, 15000); setInterval(checkNew, 60000); }
 
-module.exports = { docStatus, probeDoc, newsSitemapRoute, latestSitemapRoute, latestSitemap, feedRoute, homeRoute, artistsRoute, categoryRoute, albumRoute, musicRoute, homePayload, dbDoc: () => getDoc(5000), kick, startIndexNowWatcher, page, sitemap, dbJson, handler, _cache: () => cache, _reset: () => { cache = { t: 0, doc: null }; } };
+module.exports = { docStatus, probeDoc, newsSitemapRoute, latestSitemapRoute, latestSitemap, feedRoute, homeRoute, artistsRoute, categoryRoute, albumRoute, musicRoute, homePayload, dbDoc: () => getDoc(5000), kick, dashLite: async () => dashLite(await getDoc(10000)), startIndexNowWatcher, page, sitemap, dbJson, handler, _cache: () => cache, _reset: () => { cache = { t: 0, doc: null }; } };

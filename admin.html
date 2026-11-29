@@ -5505,12 +5505,22 @@ function build(db,st,fb){
  return S;
 }
 async function slimDoc(){var c=window.__slimSnap;if(c&&Date.now()-c.t<20000)return c.d;var r=await fetch(WK+'/v3/slim',{headers:{'X-Master-Key':BIN_KEY}});if(!r.ok)throw new Error('slim '+r.status);var j=await r.json();window.__slimSnap={t:Date.now(),d:j.record};return j.record;}
+var __lp=null;function wzLiteP(){return __lp||(__lp=fetch('/api/dash-lite').then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}));}
 async function dz(){
  if(!root())return;
  try{var c=JSON.parse(localStorage.getItem('wz_dz')||'null');if(c){c.cached=true;render(c);}}catch(e){}
  var hdr={'X-Master-Key':BIN_KEY};
  var pS=fetch(WK+'/stats',{headers:hdr}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});
  var pF=fetch('/admin/facebook-status').then(function(r){return r.json();}).catch(function(){return null;});
+ var lite=await wzLiteP();__lp=null;
+ if(lite&&lite.ok){var c0=null;try{c0=JSON.parse(localStorage.getItem('wz_dz')||'null');}catch(e){}
+  lite.statsOk=c0?!!c0.statsOk:true;lite.fb=c0?c0.fb:null;if(c0){lite.daily=c0.daily;lite.refs=c0.refs;if(c0.countries&&c0.countries.length)lite.countries=c0.countries;}
+  render(lite);
+  var st1=await pS,fb1=await pF;lite.statsOk=!!st1;lite.fb=fb1;
+  if(st1){lite.daily=st1.daily||[];lite.refs=(st1.siteRefs||[]).map(function(r){return {n:r.ref,v:+(r.n||r.views||r.count||0)};});var cc=(st1.siteCountries||[]).map(function(r){return {code:r.country,v:+(r.n||r.views||r.count||0)};});if(cc.length)lite.countries=cc;}
+  render(lite);
+  try{localStorage.setItem('wz_dz',JSON.stringify(lite));}catch(e){}
+  return;}
  var cap=await wzCap();
  var db=cap?await slimDoc().catch(function(){return loadDB();}):await loadDB();
  var st=await pS,fb=await pF;
@@ -5518,7 +5528,7 @@ async function dz(){
  try{var small=JSON.parse(JSON.stringify(S));small.top=small.top.slice(0,6);localStorage.setItem('wz_dz',JSON.stringify(small));}catch(e){}
 }
 var _ld=window.loadDash;
-window.loadDash=async function(){var cap=false;try{cap=await wzCap();}catch(e){}if(!cap){try{await _ld();}catch(e){}}try{await dz();}catch(e){var w=root();if(w&&!w.innerHTML)w.innerHTML='<div class="dz-card"><h3>Dashboard could not load</h3><p class="s">'+esc(e.message||e)+'</p></div>';showToast('⚠ '+String(e.message||e).slice(0,140),6000);}};
+window.loadDash=async function(){var cap=false;try{cap=await wzCap();}catch(e){}if(!cap){try{if(!(await wzLiteP()))await _ld();}catch(e){}}try{await dz();}catch(e){var w=root();if(w&&!w.innerHTML)w.innerHTML='<div class="dz-card"><h3>Dashboard could not load</h3><p class="s">'+esc(e.message||e)+'</p></div>';showToast('⚠ '+String(e.message||e).slice(0,140),6000);}};
 })();
 </script>
 <script>/* publish-now: after every successful save, make the live site reload its data immediately */

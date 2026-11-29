@@ -102,6 +102,7 @@ app.get('/feed.xml', instant.feedRoute());
 app.get('/rss.xml', instant.feedRoute());
 require('./livescores-service').register(app);
 app.get('/news-sitemap.xml', instant.newsSitemapRoute());
+app.get('/api/dash-lite', async (req, res) => { try { res.set('Cache-Control', 'no-store').json(await instant.dashLite()); } catch (e) { res.status(503).json({ ok: false }); } });
 app.post('/api/published', async (req, res) => { try { res.set('Cache-Control', 'no-store').json(await instant.kick()); } catch (e) { res.status(200).json({ ok: false }); } });
 app.get('/latest-sitemap.xml', instant.latestSitemapRoute());
 require('./team-service').register(app);
