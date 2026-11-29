@@ -103,6 +103,13 @@
     return '<a class="spot" href="' + link + '"><span class="spot-bg" style="background-image:url(' + esc(im) + ')"></span><span class="spot-in"><img src="' + esc(im) + '" width="112" height="112" alt="" loading="lazy"><span class="spot-t"><em>' +
       (al ? 'NEW ALBUM \u00B7 ' + r.tracks.length + ' TRACKS' : 'NEW SONG') + '</em><b>' + esc(title) + '</b><small>' + esc(am[aid] ? am[aid].name : '') + '</small><i>' + (al ? 'Open album \u2192' : 'Download \u2192') + '</i></span></span></a>';
   }
+  // play + favorite buttons on a song row (the play button needs a hosted audio file)
+  function acts(s, am) {
+    var u = String(s.downloadUrl || ''), ok = /^https:\/\/res\.cloudinary\.com\//.test(u), art = am[s.artistId] ? am[s.artistId].name : '';
+    var t = { key: safe(s.slug), title: dec(s.title), artist: art, cover: IMG(s.cover, 320, 320) || '', src: ok ? u : '', url: '/songs/' + safe(s.slug) + '.html' };
+    return (ok ? '<button type="button" class="mp" data-wz-play="' + esc(JSON.stringify({ src: u, title: t.title, artist: art, cover: t.cover, key: t.key, kind: 'song', url: t.url })) + '" data-wz-list="home-songs" aria-label="Play">\u25B6</button>' : '') +
+      '<button type="button" class="hrt" data-wz-fav="' + esc(t.key) + '" data-wz-t="' + esc(JSON.stringify(t)) + '" aria-label="Favorite">\u2665</button>';
+  }
   function musicSection(songs, artists, posts) {
     if (!songs.length && !(posts || []).some(audioPost)) return '';
     var am = {}; artists.forEach(function (a) { am[a.id] = a; });
@@ -114,7 +121,7 @@
       var im = IMG(s.cover, 160, 160);
       return '<a class="mrow" href="/songs/' + safe(s.slug) + '.html">' + (n ? '<span class="mn">' + n + '</span>' : '') +
         (im ? '<img src="' + esc(im) + '" data-o="' + esc(s.cover) + '" onerror="WZH.fb(this)" width="160" height="160" loading="lazy" alt="">' : '<span class="mph">\uD83C\uDFB5</span>') +
-        '<span class="mt"><b>' + esc(dec(s.title)) + '</b><small>' + esc(am[s.artistId] ? am[s.artistId].name : '') + '</small></span><span class="mdl">Download</span></a>';
+        '<span class="mt"><b>' + esc(dec(s.title)) + '</b><small>' + esc(am[s.artistId] ? am[s.artistId].name : '') + '</small></span>' + acts(s, am) + '<span class="mdl">Download</span></a>';
     }
     return spot(rel, am, posts) + '<section class="blk"><div class="blk-hd"><h2><i>\uD83C\uDD95</i> New releases</h2><a href="/music">See all \u2192</a></div><div class="rail2">' + rel.slice(0, 12).map(function (r) { return relCard(r, am, now); }).join('') + '</div></section>' +
       (singles.length ? '<section class="blk"><div class="blk-hd"><h2><i>\uD83C\uDFA7</i> Latest singles</h2><a href="/music">See all \u2192</a></div><div class="mlist">' + singles.map(function (r) { return row(r.song, 0); }).join('') + '</div></section>' : '') +

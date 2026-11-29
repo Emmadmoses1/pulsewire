@@ -154,3 +154,13 @@ html[data-fs="2"] .article-body{font-size:clamp(17.5px,2.6vw,20px)!important}
 html body .article-cover,html body .article-cover img{aspect-ratio:auto!important;height:auto!important;max-height:none!important;object-fit:contain!important;width:100%!important}
 .article-body p,.article-body p strong,.article-body p b{font-size:1em!important;line-height:inherit!important}
 .article-body>p:first-of-type>strong:only-child{font-size:1.02em!important}
+/* fav v1: play + heart buttons on song rows, favorites shelf */
+.mrow{position:relative}
+.mrow .mp,.mrow .hrt,.rel.fav .mp,.rel.fav .hrt{border:0;background:#0d0d0d;color:#fff;width:34px;height:34px;border-radius:50%;font-size:13px;line-height:1;cursor:pointer;display:grid;place-items:center;flex:none;padding:0}
+.mrow .mp{background:#e5202f;margin-left:8px}
+.mrow .hrt{margin-left:6px;background:transparent;color:#999;font-size:19px;border:1px solid #ddd}
+.hrt.on{color:#e5202f!important;border-color:#e5202f!important}
+.rel.fav{position:relative;text-decoration:none;color:inherit}
+.rel.fav .mp{position:absolute;left:8px;top:8px;background:#e5202f}
+.rel.fav .hrt{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.65);font-size:17px}
+.rel.fav b,.rel.fav small{display:block}
