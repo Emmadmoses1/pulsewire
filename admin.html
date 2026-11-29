@@ -5521,5 +5521,8 @@ var _ld=window.loadDash;
 window.loadDash=async function(){var cap=false;try{cap=await wzCap();}catch(e){}if(!cap){try{await _ld();}catch(e){}}try{await dz();}catch(e){var w=root();if(w&&!w.innerHTML)w.innerHTML='<div class="dz-card"><h3>Dashboard could not load</h3><p class="s">'+esc(e.message||e)+'</p></div>';showToast('⚠ '+String(e.message||e).slice(0,140),6000);}};
 })();
 </script>
+<script>/* publish-now: after every successful save, make the live site reload its data immediately */
+(function(){var f=window.saveDB;if(typeof f!=='function'||f.__wzp)return;function w(){var r=f.apply(this,arguments);Promise.resolve(r).then(function(){try{fetch('/api/published',{method:'POST',keepalive:true}).catch(function(){});}catch(e){}}).catch(function(){});return r;}w.__wzp=1;window.saveDB=w;})();
+</script>
 </body>
 </html>

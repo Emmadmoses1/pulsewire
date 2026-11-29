@@ -751,9 +751,18 @@ async function checkNew() {
     if (fresh.length) { await submitIndexNow(fresh.map((r) => r.url).concat(SITE + '/')); pushNew(doc, fresh); }
   } catch (e) { console.log('IndexNow check failed: ' + e.message); }
 }
+// called by the admin right after publishing: reload the data now, then tell search engines + push
+let lastKick = 0;
+async function kick() {
+  if (Date.now() - lastKick < 3000) return { skipped: true };
+  lastKick = Date.now();
+  await refreshDoc();
+  await checkNew();
+  return { ok: true };
+}
 let watching = false;
 function startIndexNowWatcher() {
   if (watching) return;
   watching = true; refreshDoc().catch(() => {}); setTimeout(checkNew, 15000); setInterval(checkNew, 60000); }
 
-module.exports = { docStatus, probeDoc, newsSitemapRoute, latestSitemapRoute, latestSitemap, feedRoute, homeRoute, artistsRoute, categoryRoute, albumRoute, musicRoute, homePayload, dbDoc: () => getDoc(45000), startIndexNowWatcher, page, sitemap, dbJson, handler, _cache: () => cache, _reset: () => { cache = { t: 0, doc: null }; } };
+module.exports = { docStatus, probeDoc, newsSitemapRoute, latestSitemapRoute, latestSitemap, feedRoute, homeRoute, artistsRoute, categoryRoute, albumRoute, musicRoute, homePayload, dbDoc: () => getDoc(5000), kick, startIndexNowWatcher, page, sitemap, dbJson, handler, _cache: () => cache, _reset: () => { cache = { t: 0, doc: null }; } };
