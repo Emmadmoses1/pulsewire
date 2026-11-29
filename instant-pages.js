@@ -378,7 +378,7 @@ function renderFeed(doc) {
   const items = (doc.posts || []).slice().reverse().filter((p) => p && p.slug && p.title && p.coverImage && (p.pinned || typeof seoState !== 'function' || seoState(doc, p).index)).slice(0, 40);
   const x = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">\n<channel>\n<title>WAVZO</title>\n<link>' + SITE + '/</link>\n' +
-    '<description>Nigerian music, breaking news, entertainment and gist</description>\n<language>en</language>\n<atom:link href="' + SITE + '/feed.xml" rel="self" type="application/rss+xml"/>\n' +
+    '<description>Nigerian music, breaking news, entertainment and gist</description>\n<language>en</language>\n<atom:link href="' + SITE + '/feed.xml" rel="self" type="application/rss+xml"/>\n<atom:link href="https://pubsubhubbub.appspot.com/" rel="hub"/>\n' +
     items.map((p) => {
       const u = SITE + '/posts/' + safeId(p.slug) + '.html', d = new Date(Number(p.createdAt) || Date.now());
       return '<item>\n<title>' + x(p.title) + '</title>\n<link>' + u + '</link>\n<guid isPermaLink="true">' + u + '</guid>\n<pubDate>' + d.toUTCString() + '</pubDate>\n<category>' + x(p.category) + '</category>\n' +
@@ -755,6 +755,11 @@ async function submitIndexNow(urls) {
     });
     console.log('IndexNow: sent ' + Math.min(urls.length, 100) + ' url(s), status ' + r.status);
   } catch (e) { console.log('IndexNow failed: ' + e.message); }
+  // WebSub: tells Google's feed hub that /feed.xml has something new
+  try {
+    const h = await fetch('https://pubsubhubbub.appspot.com/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'hub.mode=publish&hub.url=' + encodeURIComponent(SITE + '/feed.xml') });
+    console.log('WebSub ping status ' + h.status);
+  } catch (e) { console.log('WebSub ping failed: ' + e.message); }
 }
 // new stories also go out as picture notifications (one notification, at most 6 an hour)
 function pushNew(doc, rows) {
