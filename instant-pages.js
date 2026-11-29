@@ -103,7 +103,7 @@ function head(o) {
     '  <meta name="twitter:title" content="' + o.ogTitle + '">\n  <meta name="twitter:description" content="' + o.desc + '">\n  <meta name="twitter:image" content="' + o.image + '">\n  <meta name="twitter:image:alt" content="' + o.ogTitle + '">' +
     (o.robots ? '\n  <meta name="robots" content="' + o.robots + '">' : '') +
     (o.ld ? '\n  <script type="application/ld+json">' + js(o.ld) + '</script>' : '') +
-    '\n  <script src="/wz-share.js" defer></script>\n  <script src="/wz-fav.js" defer></script>\n  <script src="/wz-follow.js" defer></script>';
+    '\n  <script src="/wz-share.js" defer></script>\n  <script src="/wz-fav.js" defer></script>\n  <script src="/wz-follow.js" defer></script>\n  <script src="/wz-sharecard.js" defer></script>';
 }
 const DEFAULT_IMG = SITE + '/images/wavzo-og-image.png';
 // Share-ready image: always https, 1200x630, small enough for WhatsApp (< 300 KB)
@@ -259,6 +259,10 @@ function renderSong(doc, song) {
     ogTitle: esc(title) + ' — ' + esc(aname), image: esc(ogImage(song.cover))
   }));
   page = put(page, "const songId='__SONG_ID__';", "const songId='" + safeId(song.id) + "';");
+  if (String(song.lyrics || '').trim()) {
+    page = put(page, 'id="lyricsBlock" style="display:none"', 'id="lyricsBlock"');
+    page = put(page, '<div id="lyricsText" style="white-space:pre-wrap;line-height:1.8;font-size:15px"></div>', '<div id="lyricsText" style="white-space:pre-wrap;line-height:1.8;font-size:15px">' + esc(String(song.lyrics).trim().slice(0, 20000)) + '</div>');
+  }
   {
     const u = String(song.downloadUrl || ''), ok = /^https:\/\/res\.cloudinary\.com\//.test(u);
     const wzT = { key: slug, title, artist: aname, cover: sqImg(song.cover, 320) || '', src: ok ? u : '', url: '/songs/' + slug + '.html' };
@@ -668,12 +672,29 @@ function albumRoute() {
     } catch (e) { next(); }
   };
 }
-function renderMusic(doc, mode, pageNo) {
+// the sponsored slot: edit sponsor.json in the project folder (see the file); with no file, a "your ad here" card is shown
+let sponsorCache = { t: 0, v: null };
+function sponsorHtml() {
+  if (Date.now() - sponsorCache.t > 60000) { let v = null; try { v = JSON.parse(fs.readFileSync(path.join(__dirname, 'sponsor.json'), 'utf8')); } catch (e) { /* no file */ } sponsorCache = { t: Date.now(), v }; }
+  const v = sponsorCache.v || {};
+  if (v.enabled === false) return '';
+  const own = v.enabled === true && v.title && /^https?:\/\//i.test(v.url || '');
+  const title = own ? v.title : 'Your song here', text = own ? (v.text || '') : 'Reach Nigerian music fans. Get your song, album or video on the top of WAVZO.', url = own ? v.url : '/promote.html';
+  const img = own && /^https?:\/\//i.test(v.image || '') ? '<img src="' + esc(v.image) + '" alt="" width="64" height="64" loading="lazy">' : '';
+  return '<aside class="spons"><style>.spons{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #ddd;border-left:4px solid #e11;padding:10px 12px;margin:0 0 16px;text-decoration:none}.spons img{width:64px;height:64px;object-fit:cover;flex:none}.spons .sl{font-size:10px;font-weight:800;letter-spacing:1px;color:#999;text-transform:uppercase}.spons b{display:block;font-size:15px;color:#111}.spons span.tx{font-size:13px;color:#555}.spons a{display:flex;gap:12px;align-items:center;color:inherit;text-decoration:none;width:100%}</style>' +
+    '<a href="' + esc(url) + '" rel="sponsored noopener"' + (own ? ' target="_blank"' : '') + '>' + img + '<div><div class="sl">' + esc(own ? (v.label || 'Sponsored') : 'Advertise') + '</div><b>' + esc(title) + '</b><span class="tx">' + esc(text) + '</span></div></a></aside>\n';
+}
+function renderMusic(doc, mode, pageNo, genre) {
   const WZH = require('./public/wz-home.js'), am = {};
   (doc.artists || []).forEach((a) => { am[a.id] = a; });
   let rel = WZH.releases(doc.songs || []);
   if (mode === 'albums') rel = rel.filter((r) => r.kind === 'album');
   else if (mode === 'singles') rel = rel.filter((r) => r.kind === 'single');
+  const gk = String(genre || '').toLowerCase();
+  const gOf = (r) => String((am[r.kind === 'album' ? r.artistId : r.song.artistId] || {}).genre || '').trim();
+  const genres = [...new Set(rel.map(gOf).filter(Boolean))].sort();
+  if (gk) { rel = rel.filter((r) => gOf(r).toLowerCase() === gk); if (!rel.length) return null; }
+  const gq = gk ? '?genre=' + encodeURIComponent(gk) : '';
   const PER = 24, pages = Math.max(1, Math.ceil(rel.length / PER));
   if (!(pageNo >= 1 && pageNo <= pages)) return null;
   const base = SITE + '/music' + (mode ? '/' + mode : ''), urlOf = (n) => (n === 1 ? base : base + '/page/' + n);
@@ -685,9 +706,9 @@ function renderMusic(doc, mode, pageNo) {
   const hd = head({ title: esc(title), desc: attr(desc, 200), url: urlOf(pageNo), type: 'website', ogTitle: esc(title), image: DEFAULT_IMG, ld });
   const chip = (m, t) => '<a class="chip' + (m === mode ? ' on' : '') + '" href="/music' + (m ? '/' + m : '') + '">' + t + '</a>';
   const cards = rel.slice((pageNo - 1) * PER, pageNo * PER).map((r) => WZH.relCard(r, am, Date.now())).join('');
-  const nav = (pageNo > 1 ? '<a class="pg" href="' + urlOf(pageNo - 1).replace(SITE, '') + '">&larr; Newer</a>' : '<span></span>') + '<span class="pn">Page ' + pageNo + ' of ' + pages + '</span>' +
-    (pageNo < pages ? '<a class="pg" href="' + urlOf(pageNo + 1).replace(SITE, '') + '">Older &rarr;</a>' : '<span></span>');
-  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' + hd +
+  const nav = (pageNo > 1 ? '<a class="pg" href="' + urlOf(pageNo - 1).replace(SITE, '') + gq + '">&larr; Newer</a>' : '<span></span>') + '<span class="pn">Page ' + pageNo + ' of ' + pages + '</span>' +
+    (pageNo < pages ? '<a class="pg" href="' + urlOf(pageNo + 1).replace(SITE, '') + gq + '">Older &rarr;</a>' : '<span></span>');
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' + hd + (gk ? '\n<meta name="robots" content="noindex,follow">' : '') +
     '\n<link rel="icon" type="image/png" sizes="32x32" href="/images/wavzo-favicon-32.png">\n<style>body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:#f5f5f5;color:#111;margin:0;line-height:1.5}.wrap{max-width:1000px;margin:0 auto;padding:18px 14px 70px}' +
     '.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.brand{font-weight:800;font-size:22px;letter-spacing:1px;color:#111;text-decoration:none}.brand span{color:#e11}' +
     'h1{font-size:26px;margin:14px 0 4px}.sub{font-size:14px;color:#555;margin:0 0 14px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}' +
@@ -695,6 +716,7 @@ function renderMusic(doc, mode, pageNo) {
     '.nav{display:flex;align-items:center;justify-content:space-between;margin:22px 0}.pg{background:#e11;color:#fff;font-weight:700;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:14px}.pn{font-size:13px;color:#555}' +
     REL_CSS + '</style>\n</head>\n<body>\n<div class="wrap">\n<div class="top"><a class="brand" href="/">WAV<span>ZO</span></a><a href="/" style="font-size:13px;font-weight:700;color:#e11;text-decoration:none">Home</a></div>\n' +
     SF + '<h1>' + esc(h1) + '</h1>\n<p class="sub">' + esc(desc) + '</p>\n<div class="chips">' + chip('', 'All') + chip('albums', 'Albums') + chip('singles', 'Singles') + '</div>\n' +
+    (genres.length > 1 ? '<div class="chips">' + [['', 'All genres']].concat(genres.map((g) => [g.toLowerCase(), g])).map((x) => '<a class="chip' + (x[0] === gk ? ' on' : '') + '" href="/music' + (mode ? '/' + mode : '') + (x[0] ? '?genre=' + encodeURIComponent(x[0]) : '') + '">' + esc(x[1]) + '</a>').join('') + '</div>\n' : '') + sponsorHtml() +
     (cards ? '<div class="relgrid">' + cards + '</div>' : '<p class="sub">Nothing here yet.</p>') + '\n<div class="nav">' + nav + '</div>\n</div>\n<script src="/wz-fav.js" defer></script>\n</body>\n</html>\n';
 }
 function musicRoute() {
@@ -703,7 +725,8 @@ function musicRoute() {
       const mode = String(req.params.mode || '');
       if (mode && mode !== 'albums' && mode !== 'singles') return next();
       const nQ = req.params.n ? parseInt(req.params.n, 10) : 1;
-      const html = memoDoc('music:' + mode + ':' + nQ, await getDoc(8000), renderMusic, mode, nQ);
+      const gq = String(req.query.genre || '').toLowerCase().replace(/[^a-z0-9&\- ]/g, '').slice(0, 30);
+      const html = memoDoc('music:' + mode + ':' + nQ + ':' + gq, await getDoc(8000), renderMusic, mode, nQ, gq);
       if (!html) return next();
       res.set('Cache-Control', 'public, max-age=60').type('html').send(html);
     } catch (e) { next(); }

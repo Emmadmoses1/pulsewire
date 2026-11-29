@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Promote Your Song on WAVZO | Nigerian Music Promotion</title>
+<meta name="description" content="Get your Nigerian song, album or video featured on WAVZO: a dedicated post, homepage placement, song page with download button and push alerts to followers. Send your details on WhatsApp.">
+<link rel="canonical" href="https://wavzo.com.ng/promote.html">
+<meta property="og:title" content="Promote Your Song on WAVZO">
+<meta property="og:description" content="A dedicated post, homepage placement and download page for your music. Message us on WhatsApp.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wavzo.com.ng/promote.html">
+<link rel="icon" type="image/png" sizes="32x32" href="/images/wavzo-favicon-32.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Montserrat,"Segoe UI",system-ui,sans-serif;background:#f4f4f4;color:#0d0d0d;line-height:1.55;font-size:15px}
+header{background:#0d0d0d;border-bottom:3px solid #e5202f;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+header a.logo{color:#fff;font-weight:800;letter-spacing:2px;font-size:19px;text-decoration:none}header a.logo span{color:#e5202f}header a.h{color:#fff;font-size:11px;font-weight:700;letter-spacing:.8px;text-decoration:none;text-transform:uppercase}
+main{max-width:760px;margin:0 auto;padding:22px 16px 80px}h1{font-size:clamp(20px,5vw,28px);line-height:1.2;margin:0 0 8px}.sub{color:#555;margin:0 0 20px}
+h2{font-size:13px;letter-spacing:.9px;text-transform:uppercase;border-bottom:2px solid #0d0d0d;padding-bottom:6px;margin:26px 0 12px}
+.pk{display:grid;gap:10px}.p{background:#fff;border:1px solid #ddd;padding:14px;position:relative}.p.pop{border-color:#e5202f}.p.pop:before{content:"MOST CHOSEN";position:absolute;right:0;top:0;background:#e5202f;color:#fff;font-size:9px;font-weight:800;letter-spacing:.8px;padding:4px 8px}
+.p h3{margin:0 0 2px;font-size:16px}.p .pr{font-weight:800;color:#e5202f;font-size:14px;margin-bottom:8px}.p ul{margin:0;padding-left:18px;font-size:13.5px;color:#333}.p li{margin:3px 0}
+form{background:#fff;border:1px solid #ddd;padding:14px}label{display:block;font-size:12px;font-weight:700;margin:10px 0 4px}input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid #ccc;background:#fff;border-radius:0}
+button.go{margin-top:14px;width:100%;background:#25d366;color:#fff;border:0;padding:14px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer;letter-spacing:.3px}.note{font-size:12px;color:#777;margin-top:8px}
+.why{display:grid;gap:8px;grid-template-columns:1fr 1fr}.why div{background:#fff;border:1px solid #ddd;padding:10px;font-size:13px}.why b{display:block;margin-bottom:2px}
+@media(max-width:520px){.why{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><a class="logo" href="/">WAV<span>ZO</span></a><a class="h" href="/">Home</a></header>
+<main>
+<h1>Promote your music on WAVZO</h1>
+<p class="sub">Get your song, album or video in front of Nigerian music fans who come to WAVZO to listen and download.</p>
+
+<h2>What you get</h2>
+<div class="why">
+<div><b>Your own post</b>A full article with your cover art, audio player and download button.</div>
+<div><b>Song page</b>A page for your song people can find on Google and share on WhatsApp.</div>
+<div><b>Homepage placement</b>Listed in New releases and Latest singles on the front page.</div>
+<div><b>Alerts to followers</b>Fans who follow you on WAVZO get a notification when you post.</div>
+</div>
+
+<h2>Packages</h2>
+<div class="pk" id="pk"></div>
+
+<h2>Send your details</h2>
+<form id="f" onsubmit="return go(event)">
+<label>Artist name</label><input id="a" required autocomplete="off">
+<label>Song / album title</label><input id="t" required autocomplete="off">
+<label>Link to the song or files (Google Drive, YouTube, etc.)</label><input id="l" placeholder="https://" inputmode="url">
+<label>Package</label><select id="k"></select>
+<label>Anything else? (release date, social pages)</label><textarea id="n" rows="3"></textarea>
+<button class="go" type="submit">Send on WhatsApp</button>
+<p class="note">This opens WhatsApp with your message filled in. Nothing is saved on this website.</p>
+</form>
+</main>
+<script>
+/* EDIT HERE: set your real prices (example: "₦15,000"). Leave empty to show "Message us for the price". */
+var WHATSAPP='2348124992371';
+var PACKAGES=[
+ {id:'spotlight',name:'Spotlight Post',price:'',pop:false,items:['A full post with cover art, audio player and download button','Listed in the latest news and music sections','Shared on the WAVZO social pages']},
+ {id:'single',name:'Featured Single',price:'',pop:true,items:['Everything in Spotlight Post','Your own song page that ranks on Google','Homepage placement in New releases','Artist page with your bio and a Follow button']},
+ {id:'push',name:'Full Push',price:'',pop:false,items:['Everything in Featured Single','Notification to people who follow you','A share card made for WhatsApp Status','Top spot on the Music page for a week']}
+];
+var pk=document.getElementById('pk'),sel=document.getElementById('k');
+function pr(p){return p.price?p.price:'Message us for the price';}
+function e(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+PACKAGES.forEach(function(p){pk.insertAdjacentHTML('beforeend','<div class="p'+(p.pop?' pop':'')+'"><h3>'+e(p.name)+'</h3><div class="pr">'+e(pr(p))+'</div><ul>'+p.items.map(function(i){return'<li>'+e(i)+'</li>';}).join('')+'</ul></div>');sel.insertAdjacentHTML('beforeend','<option value="'+e(p.name)+'">'+e(p.name)+(p.price?' - '+e(p.price):'')+'</option>');});
+function go(ev){ev.preventDefault();var v=function(i){return document.getElementById(i).value.trim();};
+ var m='Hello WAVZO, I want to promote my music.\n\nArtist: '+v('a')+'\nTitle: '+v('t')+(v('l')?'\nLink: '+v('l'):'')+'\nPackage: '+v('k')+(v('n')?'\nNotes: '+v('n'):'');
+ location.href='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(m);return false;}
+</script>
+</body>
+</html>

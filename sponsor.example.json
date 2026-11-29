@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "label": "Sponsored",
+  "title": "Name of the sponsor or song",
+  "text": "One short line about it",
+  "url": "https://example.com",
+  "image": ""
+}
