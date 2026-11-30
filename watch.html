@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Watch Live | WAVZO</title>
+<meta name="description" content="Official live streams you can watch on WAVZO: music, sports and news.">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://wavzo.com.ng/watch.html">
+<link rel="icon" type="image/png" sizes="32x32" href="/images/wavzo-favicon-32.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Montserrat,"Segoe UI",system-ui,sans-serif;background:#f4f4f4;color:#0d0d0d;font-size:15px}
+header{background:#0d0d0d;border-bottom:3px solid #e5202f;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}header a.logo{color:#fff;font-weight:800;letter-spacing:2px;font-size:19px;text-decoration:none}header a.logo span{color:#e5202f}header a.h{color:#fff;font-size:11px;font-weight:700;letter-spacing:.8px;text-decoration:none;text-transform:uppercase}
+main{max-width:900px;margin:0 auto;padding:16px 14px 80px}h1{font-size:clamp(20px,5vw,26px);margin:0 0 4px}.sub{color:#555;margin:0 0 14px;font-size:13px}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin:0 0 14px}.tabs button{border:1px solid #ccc;background:#fff;border-radius:999px;padding:8px 16px;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer;flex:none}.tabs button.on{background:#e5202f;border-color:#e5202f;color:#fff}
+#pl{display:none;margin:0 0 14px}#pl .box{position:relative;padding-top:56.25%;background:#000}#pl iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#pl p{margin:8px 0 0;font-weight:700}
+.sec{font-size:12px;letter-spacing:.9px;text-transform:uppercase;border-bottom:2px solid #0d0d0d;padding-bottom:6px;margin:18px 0 10px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.c{background:#fff;border:1px solid #ddd;cursor:pointer;text-align:left;padding:0;font:inherit;color:inherit}.c img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#222}.c div{padding:8px 10px}.c b{display:block;font-size:13px;line-height:1.35}.c small{color:#777;font-size:11px}
+.lv{display:inline-block;background:#e5202f;color:#fff;font-size:9px;font-weight:800;letter-spacing:.8px;padding:2px 6px;margin-right:6px}
+.empty{background:#fff;border:1px solid #ddd;padding:16px;color:#555;font-size:14px}.note{font-size:11px;color:#888;margin-top:16px}
+</style>
+</head>
+<body>
+<header><a class="logo" href="/">WAV<span>ZO</span></a><a class="h" href="/">Home</a></header>
+<main>
+<h1>Watch live</h1>
+<p class="sub">Official live streams from their owners. Streams appear here only while they are really live.</p>
+<div class="tabs" id="tabs"></div>
+<div id="pl"><div class="box" id="box"></div><p id="pt"></p></div>
+<div id="out"><div class="empty">Loading live streams...</div></div>
+<p class="note">Videos are played from YouTube and belong to their owners. WAVZO does not host or copy them.</p>
+</main>
+<script>
+var TABS=[['all','All'],['music','Music'],['sports','Sports'],['news','News']],cur='all';
+function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function card(x){return '<button type="button" class="c" data-id="'+e(x.id)+'" data-t="'+e(x.title)+'"><img src="'+e(x.thumb)+'" alt="" loading="lazy"><div><b><span class="lv">LIVE</span>'+e(x.title)+'</b><small>'+e(x.channel)+'</small></div></button>';}
+function play(id,t){document.getElementById('box').innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';document.getElementById('pt').textContent=t;var p=document.getElementById('pl');p.style.display='block';p.scrollIntoView({behavior:'smooth',block:'start'});}
+function tabs(){document.getElementById('tabs').innerHTML=TABS.map(function(t){return '<button type="button" data-tab="'+t[0]+'" class="'+(t[0]===cur?'on':'')+'">'+t[1]+'</button>';}).join('');}
+function load(){
+  var out=document.getElementById('out');out.innerHTML='<div class="empty">Loading live streams...</div>';
+  fetch('/api/live-streams?tab='+cur).then(function(r){return r.json();}).then(function(d){
+    var h='';
+    if(d.picks&&d.picks.length)h+='<div class="sec">Featured by WAVZO</div><div class="g">'+d.picks.map(card).join('')+'</div>';
+    if(d.live&&d.live.length)h+='<div class="sec">Live now</div><div class="g">'+d.live.map(card).join('')+'</div>';
+    if(!h)h='<div class="empty">Nothing is live in this section right now. Check back soon, this list updates every hour.</div>';
+    out.innerHTML=h;
+  }).catch(function(){out.innerHTML='<div class="empty">Could not load live streams. Try again in a moment.</div>';});
+}
+document.addEventListener('click',function(ev){
+  var t=ev.target.closest&&ev.target.closest('[data-tab]');if(t){cur=t.getAttribute('data-tab');tabs();load();return;}
+  var c=ev.target.closest&&ev.target.closest('.c');if(c)play(c.getAttribute('data-id'),c.getAttribute('data-t'));
+});
+tabs();load();
+</script>
+</body>
+</html>

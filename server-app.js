@@ -105,6 +105,7 @@ app.get('/news-sitemap.xml', instant.newsSitemapRoute());
 try { require('./weekly-chart').register(app, instant); } catch (e) { console.log('weekly chart not started: ' + e.message); }
 try { require('./weekly-post').register(app); } catch (e) { console.log('weekly post not started: ' + e.message); }
 try { require('./live-service').register(app, instant, require('./weekly-chart')); } catch (e) { console.log('live service not started: ' + e.message); }
+try { require('./live-tv').register(app); } catch (e) { console.log('watch live not started: ' + e.message); }
 app.get('/api/dash-lite', async (req, res) => { try { res.set('Cache-Control', 'no-store').json(await instant.dashLite()); } catch (e) { res.status(503).json({ ok: false }); } });
 app.post('/api/published', async (req, res) => { try { res.set('Cache-Control', 'no-store').json(await instant.kick()); } catch (e) { res.status(200).json({ ok: false }); } });
 app.get('/latest-sitemap.xml', instant.latestSitemapRoute());
