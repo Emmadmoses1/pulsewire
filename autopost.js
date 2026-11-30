@@ -182,7 +182,7 @@ async function tick() {
     if (!KEY()) return;
     const doc = await dbGet('public').catch(() => null);
     const cfg = Object.assign({}, DEFAULTS, (doc && doc.autopost) || {});
-    if (!cfg.enabled) return;
+    if (!cfg.enabled || process.env.WZ_AUTOPOST !== '1') return; // imported stories are off unless WZ_AUTOPOST=1 is set on Render
     if (Date.now() - lastRun < cfg.every * 6e4 - 2e4) return;
     await runOnce(false);
   } catch (e) { say('Scheduler error: ' + e.message); }

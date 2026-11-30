@@ -351,7 +351,8 @@ sl.addEventListener('pointerup',function(e){var d=e.clientX-sx;if(Math.abs(d)>45
 document.addEventListener('visibilitychange',function(){if(document.hidden)clearTimeout(H.t);else go(H.i);});
 
 /* data */
-function norm(j){return {posts:(j.posts||[]).slice().reverse(),songs:j.songs||[],artists:j.artists||[]};}
+function wzNoAuto(p){return !(p&&p.auto&&!p.pinned);}
+function norm(j){return {posts:(j.posts||[]).filter(wzNoAuto).reverse(),songs:j.songs||[],artists:j.artists||[]};}
 function cget(){try{var c=JSON.parse(localStorage.getItem('wz_v5')||'null');if(c&&Date.now()-c.ts<15000)return c;}catch(e){}return null;}
 function cset(d){try{localStorage.setItem('wz_v5',JSON.stringify({posts:d.posts,songs:d.songs,artists:d.artists,ts:Date.now()}));}catch(e){}}
 async function load(){

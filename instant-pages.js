@@ -24,7 +24,16 @@ function saveDoc(doc) {
   const tmp = DOC_TMP + '.part';
   fs.writeFile(tmp, JSON.stringify(doc), (e) => { if (!e) fs.rename(tmp, DOC_TMP, () => {}); });
 }
-cache.doc = loadSavedDoc();
+// Imported stories (auto:true) are hidden from the public site unless pinned; set WZ_INDEX_AUTO=1 on Render to show them again. Nothing is deleted.
+let hiddenSlugs = new Set();
+function publicDoc(d) {
+  if (process.env.WZ_INDEX_AUTO === '1' || !d || !Array.isArray(d.posts)) return d;
+  const hid = new Set();
+  const posts = d.posts.filter((p) => { if (p && p.auto && !p.pinned) { if (p.slug) hid.add(p.slug); return false; } return true; });
+  hiddenSlugs = hid;
+  return Object.assign({}, d, { posts });
+}
+cache.doc = publicDoc(loadSavedDoc());
 
 let inflight = null;
 async function fetchDocJson() {
@@ -52,7 +61,7 @@ function refreshDoc() {
     const t0 = Date.now();
     try {
       const j = await fetchDocJson();
-      cache = { t: Date.now(), doc: j.record || {} }; lastFail = 0; saveDoc(cache.doc);
+      cache = { t: Date.now(), doc: publicDoc(j.record || {}) }; lastFail = 0; saveDoc(cache.doc);
       docDiag.okAt = Date.now(); docDiag.ms = Date.now() - t0;
       return cache.doc;
     } catch (e) {
@@ -750,6 +759,7 @@ function handler(kind) {
     try {
       const slug = String(req.params.slug || '').replace(/\.html$/, '');
       if (!/^[\w.%-]{1,160}$/.test(slug)) return next();
+      if (kind === 'post' && hiddenSlugs.has(decodeURIComponent(slug))) return res.status(410).set('X-Robots-Tag', 'noindex').type('html').send('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Story removed | WAVZO</title></head><body style="font-family:system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:0 18px;text-align:center"><h1>This story is no longer available</h1><p><a href="/" style="color:#e5202f;font-weight:700">Go to the WAVZO home page</a></p></body></html>');
       const html = await page(kind, decodeURIComponent(slug));
       if (!html) return next();
       res.set('Cache-Control', 'public, max-age=60').type('html').send(html);
