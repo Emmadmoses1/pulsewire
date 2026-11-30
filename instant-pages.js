@@ -161,6 +161,7 @@ function breadcrumbLd(post) {
 }
 // ---- Search quality rules: only strong, unique posts are offered to Google ----
 const SEO_INDEX_AUTO = process.env.WZ_INDEX_AUTO === '1'; // imported stories (auto:true) are not offered to Google unless this is 1
+const tsOf = (p) => Number(p.createdAt) || Date.parse(p.date) || 0; // posts without createdAt fall back to their printed date
 const SEO_MIN_TEXT = 300; // posts with less text (and no audio/video) are kept for readers but hidden from Google
 const normTitle = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const hasMedia = (p) => [p.musicFile, p.videoFile].some((v) => v && v !== 'None');
@@ -559,7 +560,7 @@ function renderCategory(doc, slug, pageNo) {
   const c = list.find((x) => x.slug === slug);
   if (!c) return null;
   const indexable = c.good.length >= CAT_MIN_INDEX;
-  const shown = (indexable ? c.good : c.all).slice().sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+  const shown = c.all.filter((p) => p.pinned || !seoState(doc, p).dupOf).sort((a, b) => tsOf(b) - tsOf(a));
   const pages = Math.max(1, Math.ceil(shown.length / CAT_PER_PAGE));
   if (!(pageNo >= 1 && pageNo <= pages)) return null;
   const base = SITE + '/category/' + c.slug;
@@ -614,7 +615,7 @@ function categoryRoute() {
 }
 
 // ---- Homepage built on the server from the live database (same renderer as the browser: public/wz-home.js) ----
-const homeQ = (doc, p) => (p.pinned ? 1 : (typeof seoState === 'function' ? (seoState(doc, p).index ? 1 : 0) : 1));
+const homeQ = (doc, p) => (p.pinned ? 1 : (typeof seoState === 'function' ? (seoState(doc, p).dupOf ? 0 : 1) : 1));
 function renderHome(doc) {
   const WZH = require('./public/wz-home.js');
   const posts = (doc.posts || []).slice().reverse().filter((p) => p && p.slug && p.title).map((p) => ({
