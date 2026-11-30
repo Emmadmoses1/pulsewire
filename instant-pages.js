@@ -264,7 +264,8 @@ function songAbout(song, aname, artist, title) {
   if (song.album && !/^(single|none)$/i.test(String(song.album))) bits[0] += ', from the album ' + esc(W.dec(song.album));
   if (song.year) bits[0] += ', released in ' + esc(String(song.year));
   bits[0] += '.';
-  bits.push('You can listen to it online and download the MP3 for free on WAVZO, the home of Nigerian music.');
+  const hasDl = /^https:\/\/res\.cloudinary\.com\//.test(String(song.downloadUrl || ''));
+  bits.push(hasDl ? 'You can listen to it online and download the MP3 for free on WAVZO, the home of Nigerian music.' : 'You can find it on WAVZO, the home of Nigerian music.');
   const bio = String(artist.bio || '').replace(/\s+/g, ' ').trim();
   if (bio) bits.push('<b>About ' + esc(aname) + ':</b> ' + esc(bio.length > 320 ? bio.slice(0, 320).replace(/\s+\S*$/, '') + '\u2026' : bio));
   return '<section class="song-about" style="margin:0 0 18px;font-size:15px;line-height:1.7"><h2 style="font-size:16px;margin:0 0 6px">About this ' + type + '</h2><p style="margin:0 0 8px">' + bits.join('</p><p style="margin:0 0 8px">') + '</p></section>';

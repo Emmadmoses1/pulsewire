@@ -34,12 +34,13 @@ button.go{margin-top:14px;width:100%;background:#25d366;color:#fff;border:0;padd
 <h2>What you get</h2>
 <div class="why">
 <div><b>Your own post</b>A full article with your cover art, audio player and download button.</div>
-<div><b>Song page</b>A page for your song people can find on Google and share on WhatsApp.</div>
+<div><b>Song page</b>A page for your song that search engines can index and people can share on WhatsApp.</div>
 <div><b>Homepage placement</b>Listed in New releases and Latest singles on the front page.</div>
 <div><b>Alerts to followers</b>Fans who follow you on WAVZO get a notification when you post.</div>
 </div>
 
 <h2>Packages</h2>
+<p class="note" style="margin:-4px 0 10px">We do not promise a Google ranking or a number of downloads. We publish your music properly and make it easy to find and share.</p>
 <div class="pk" id="pk"></div>
 
 <h2>Send your details</h2>
@@ -56,10 +57,10 @@ button.go{margin-top:14px;width:100%;background:#25d366;color:#fff;border:0;padd
 <script>
 /* EDIT HERE: set your real prices (example: "₦15,000"). Leave empty to show "Message us for the price". */
 var WHATSAPP='2348124992371';
-var PACKAGES=[
- {id:'spotlight',name:'Spotlight Post',price:'',pop:false,items:['A full post with cover art, audio player and download button','Listed in the latest news and music sections','Shared on the WAVZO social pages']},
- {id:'single',name:'Featured Single',price:'',pop:true,items:['Everything in Spotlight Post','Your own song page that ranks on Google','Homepage placement in New releases','Artist page with your bio and a Follow button']},
- {id:'push',name:'Full Push',price:'',pop:false,items:['Everything in Featured Single','Notification to people who follow you','A share card made for WhatsApp Status','Top spot on the Music page for a week']}
+/* REAL-ONLY */ var PACKAGES=[
+ {id:'spotlight',name:'Spotlight Post',price:'',pop:false,items:['A full post with cover art, audio player and download button','Listed in the latest music sections of the site']},
+ {id:'single',name:'Featured Single',price:'',pop:false,items:['Everything in Spotlight Post','Your own song page with a listen and download button','Listed in New releases on the homepage','Artist page with your bio and a Follow button']},
+ {id:'push',name:'Full Push',price:'',pop:false,items:['Everything in Featured Single','Notification sent to people who follow you on WAVZO','A share card picture made for WhatsApp Status']}
 ];
 var pk=document.getElementById('pk'),sel=document.getElementById('k');
 function pr(p){return p.price?p.price:'Message us for the price';}
