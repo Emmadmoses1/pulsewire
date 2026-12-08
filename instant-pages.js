@@ -598,7 +598,7 @@ function renderCategory(doc, slug, pageNo) {
     '.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.card{display:block;background:#fff;border:1px solid #e5e5e5;border-radius:12px;overflow:hidden;color:inherit;text-decoration:none}' +
     '.card img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#ddd}.ct{padding:10px 12px 12px}.ct h2{font-size:15px;margin:0 0 6px;line-height:1.3}.ct p{font-size:13px;color:#555;margin:0 0 6px}.ct span{font-size:11px;color:#888}' +
     '.nav{display:flex;align-items:center;justify-content:space-between;margin:22px 0}.pg{background:#e11;color:#fff;font-weight:700;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:14px}.pn{font-size:13px;color:#555}' +
-    '.links{margin-top:30px;font-size:12px;color:#777}.links a{color:#e11;margin-right:12px}' + (c.slug === 'music' ? REL_CSS : '') + '</style>\n' + CAT_THEME_CSS + '</head>\n<body>\n' + CAT_HEADER + '<div class="wrap">\n' +
+    '.links{margin-top:30px;font-size:12px;color:#777}.links a{color:#e11;margin-right:12px}' + (c.slug === 'music' ? REL_CSS : '') + '</style>\n' + CAT_THEME_CSS + '<script src="/wz-player.js" defer></script>\n</head>\n<body>\n' + CAT_HEADER + '<div class="wrap">\n' +
     '<div class="top"><a class="brand" href="/">WAV<span>ZO</span></a><a href="/" style="font-size:13px;font-weight:700;color:#e11;text-decoration:none">Home</a></div>\n' +
     '<h1>' + esc(name) + '</h1>\n<p class="sub">' + esc(desc) + '</p>\n<div class="chips">' + chips + '</div>\n' + musicBlock + '<div class="grid">\n' + cards + '\n</div>\n' + pagerHtml(pageNo, pages, urlOf) + '\n' +
     '<div class="links"><a href="/">Home</a><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/dmca.html">DMCA</a><a href="/privacy-policy.html">Privacy</a><a href="/terms.html">Terms</a></div>\n</div>\n</body>\n</html>\n';
@@ -648,12 +648,12 @@ function memoDoc(key, doc, fn, ...a) {
   return v;
 }
 const REL_CSS = ".rail2{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 10px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}.relgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin-bottom:22px}.rel{display:block;min-width:0;color:inherit;text-decoration:none;scroll-snap-align:start}.rail2 .rel{flex:0 0 150px}.rc{position:relative;display:block;width:100%;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:#222}.rc img{width:100%;height:100%;object-fit:cover;display:block}.rc .mph{width:100%;height:100%;flex:none;border-radius:0}.rtag,.rnew{position:absolute;font-style:normal;font-size:10px;font-weight:800;padding:3px 7px;border-radius:999px;color:#fff}.rtag{left:6px;bottom:6px;background:rgba(0,0,0,.72)}.rnew{right:6px;top:6px;background:var(--brand,#e11)}.rel b{display:block;margin-top:7px;font-size:13px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rel small{display:block;font-size:12px;color:var(--muted,#666);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mh{font-size:18px;margin:18px 0 10px}.sf{display:flex;gap:8px;margin:0 0 14px}.sf input{flex:1;min-width:0;padding:10px 14px;border:1px solid #ddd;border-radius:999px;font-size:14px;background:#fff;color:#111}.sf button{background:#e11;color:#fff;border:0;border-radius:999px;padding:0 18px;font-weight:800;cursor:pointer}";
-const ALBUM_CSS = ".tl li{display:flex;align-items:center;gap:8px}.tl li a{flex:1}.pl{flex:0 0 40px;width:40px;height:40px;border-radius:50%;border:0;background:#111;color:#fff;font-size:13px;cursor:pointer}.pl.on{background:#e11}.pl.off{background:transparent;cursor:default}";
+const ALBUM_CSS = ".tl li{display:flex;align-items:center;gap:8px;min-width:0}.tl li a{flex:1}.pl{flex:0 0 40px;width:40px;height:40px;border-radius:50%;border:0;background:#111;color:#fff;font-size:13px;cursor:pointer}.pl.on{background:#e11}.pl.off{background:transparent;cursor:default}";
 const ALBUM_JS = "(function(){var a=document.getElementById('wzA'),cur=null;function set(b,t){if(b){b.textContent=t;}}document.querySelectorAll('.pl[data-src]').forEach(function(b){b.onclick=function(){if(cur===b&&!a.paused){a.pause();return;}if(cur&&cur!==b){set(cur,'\\u25B6');cur.classList.remove('on');}cur=b;if(a.getAttribute('data-b')!==b.dataset.src){a.src=b.dataset.src;a.setAttribute('data-b',b.dataset.src);}a.play();b.classList.add('on');};});a.onplay=function(){set(cur,'\\u275A\\u275A');};a.onpause=function(){set(cur,'\\u25B6');};a.onended=function(){var n=cur&&cur.closest('li').nextElementSibling;if(n){var nb=n.querySelector('.pl[data-src]');if(nb){cur.classList.remove('on');nb.click();}}};})();";
 function renderAlbum(doc, id) {
   const WZH = require('./public/wz-home.js');
   const rel = WZH.releases(doc.songs || []);
-  const al = rel.find((r) => r.kind === 'album' && String(r.id) === id);
+  const al = rel.find((r) => r.kind === 'album' && (String(r.id) === id || WZH.albumSlug(r.name, r.id) === id));
   if (!al) return null;
   const artist = (doc.artists || []).find((a) => a.id === al.artistId) || {};
   const aname = artist.name || 'Various artists', name = WZH.dec(al.name), slug = WZH.albumSlug(al.name, al.id);
@@ -664,7 +664,7 @@ function renderAlbum(doc, id) {
   const ld = { '@context': 'https://schema.org', '@type': 'MusicAlbum', name, url, image: ogImage(al.cover), byArtist: { '@type': 'MusicGroup', name: aname }, numTracks: n, datePublished: year || undefined,
     track: al.tracks.map((t, i) => ({ '@type': 'MusicRecording', position: i + 1, name: WZH.dec(t.title), url: SITE + '/songs/' + safeId(t.slug) + '.html' })) };
   const hd = head({ title: esc(name + ' by ' + aname + ' \u2014 Download Album | WAVZO'), desc: attr(desc, 200), url, type: 'music.album', ogTitle: esc(name + ' \u2014 ' + aname), image: esc(ogImage(al.cover)), ld });
-  const rows = al.tracks.map((t, i) => '<li>' + (/^https:\/\/res\.cloudinary\.com\//.test(String(t.downloadUrl || '')) ? '<button class="pl" type="button" data-src="' + esc(t.downloadUrl) + '" aria-label="Play ' + esc(WZH.dec(t.title)) + '">\u25B6</button>' : '<span class="pl off"></span>') + '<a href="/songs/' + safeId(t.slug) + '.html"><span class="tn">' + (i + 1) + '</span><span class="tt"><b>' + esc(WZH.dec(t.title)) + '</b><small>' + esc(aname) + '</small></span><span class="dl">Download</span></a></li>').join('');
+  const rows = al.tracks.map((t, i) => '<li>' + (/^https:\/\/res\.cloudinary\.com\//.test(String(t.downloadUrl || '')) ? '<button class="pl" type="button" data-wz-list="album" data-wz-play="' + esc(JSON.stringify({ src: t.downloadUrl, title: WZH.dec(t.title), artist: aname, cover: sqImg(al.cover, 200) || '', key: String(t.slug || ''), kind: 'song', url: '/songs/' + safeId(t.slug) + '.html' })) + '" aria-label="Play ' + esc(WZH.dec(t.title)) + '">\u25B6</button>' : '<span class="pl off"></span>') + '<a href="/songs/' + safeId(t.slug) + '.html"><span class="tn">' + (i + 1) + '</span><span class="tt"><b>' + esc(WZH.dec(t.title)) + '</b><small>' + esc(aname) + '</small></span><span class="dl">Download</span></a></li>').join('');
   const cov = sqImg(al.cover, 400);
   const html = '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' + hd +
     '\n<link rel="icon" type="image/png" sizes="32x32" href="/images/wavzo-favicon-32.png">\n<style>body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:#f5f5f5;color:#111;margin:0;line-height:1.5}.wrap{max-width:760px;margin:0 auto;padding:18px 14px 70px}' +
@@ -674,7 +674,7 @@ function renderAlbum(doc, id) {
     '.badge{display:inline-block;background:#e11;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px}.note{font-size:13px;color:#555;margin:0 0 12px}' +
     '.tl{list-style:none;margin:0 0 26px;padding:0;display:grid;gap:8px}.tl a{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e5e5e5;border-radius:14px;padding:10px 12px;color:inherit;text-decoration:none;min-width:0}' +
     '.tn{flex:0 0 26px;text-align:center;font-weight:900;color:#e11}.tt{flex:1;min-width:0}.tt b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tt small{color:#777;font-size:12px}' +
-    '.dl{flex:0 0 auto;background:#e11;color:#fff;font-weight:800;font-size:12px;padding:9px 14px;border-radius:999px;white-space:nowrap}' + REL_CSS + ALBUM_CSS + '</style>\n</head>\n<body>\n<div class="wrap">\n' +
+    '.dl{flex:0 0 auto;background:#e11;color:#fff;font-weight:800;font-size:12px;padding:9px 14px;border-radius:999px;white-space:nowrap}' + REL_CSS + ALBUM_CSS + '</style>\n<script src="/wz-player.js" defer></script>\n</head>\n<body>\n<div class="wrap">\n' +
     '<div class="top"><a class="brand" href="/">WAV<span>ZO</span></a><a href="/music" style="font-size:13px;font-weight:700;color:#e11;text-decoration:none">All music</a></div>\n' +
     SF + '<div class="crumb"><a href="/">Home</a> / <a href="/music">Music</a> / ' + esc(name) + '</div>\n' +
     '<div class="hero">' + (cov ? '<img src="' + esc(cov) + '" width="140" height="140" alt="' + esc(name) + '">' : '') + '<div><span class="badge">ALBUM \u00B7 ' + n + ' TRACK' + (n === 1 ? '' : 'S') + '</span><h1>' + esc(name) + '</h1><p>' +
@@ -688,7 +688,7 @@ function albumRoute() {
     try {
       const raw = String(req.params.slug || '').replace(/\.html$/, '');
       if (!/^[\w.%-]{1,200}$/.test(raw)) return next();
-      const aid = raw.split('-').pop();
+      const aid = raw;
       const out = memoDoc('album:' + aid, await getDoc(8000), renderAlbum, aid);
       if (!out) return next();
       if (out.slug !== raw) return res.redirect(301, '/albums/' + out.slug + '.html');
@@ -738,7 +738,7 @@ function renderMusic(doc, mode, pageNo, genre) {
     'h1{font-size:26px;margin:14px 0 4px}.sub{font-size:14px;color:#555;margin:0 0 14px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}' +
     '.chip{background:#fff;border:1px solid #ddd;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:#111;text-decoration:none}.chip.on{background:#e11;border-color:#e11;color:#fff}' +
     '.nav{display:flex;align-items:center;justify-content:space-between;margin:22px 0}.pg{background:#e11;color:#fff;font-weight:700;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:14px}.pn{font-size:13px;color:#555}' +
-    REL_CSS + '</style>\n</head>\n<body>\n<div class="wrap">\n<div class="top"><a class="brand" href="/">WAV<span>ZO</span></a><a href="/" style="font-size:13px;font-weight:700;color:#e11;text-decoration:none">Home</a></div>\n' +
+    REL_CSS + '</style>\n<script src="/wz-player.js" defer></script>\n</head>\n<body>\n<div class="wrap">\n<div class="top"><a class="brand" href="/">WAV<span>ZO</span></a><a href="/" style="font-size:13px;font-weight:700;color:#e11;text-decoration:none">Home</a></div>\n' +
     SF + '<h1>' + esc(h1) + '</h1>\n<p class="sub">' + esc(desc) + '</p>\n<div class="chips">' + chip('', 'All') + chip('albums', 'Albums') + chip('singles', 'Singles') + '</div>\n' +
     (genres.length > 1 ? '<div class="chips">' + [['', 'All genres']].concat(genres.map((g) => [g.toLowerCase(), g])).map((x) => '<a class="chip' + (x[0] === gk ? ' on' : '') + '" href="/music' + (mode ? '/' + mode : '') + (x[0] ? '?genre=' + encodeURIComponent(x[0]) : '') + '">' + esc(x[1]) + '</a>').join('') + '</div>\n' : '') + sponsorHtml() +
     (cards ? '<div class="relgrid">' + cards + '</div>' : '<p class="sub">Nothing here yet.</p>') + '\n<div class="nav">' + nav + '</div>\n</div>\n<script src="/wz-fav.js" defer></script>\n</body>\n</html>\n';
