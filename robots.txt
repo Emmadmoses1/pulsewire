@@ -2,6 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /admin.html
 
-Sitemap: https://wavzo.com.ng/sitemap.xml
-Sitemap: https://wavzo.com.ng/news-sitemap.xml
-Sitemap: https://wavzo.com.ng/latest-sitemap.xml
+Sitemap: https://www.wavzo.com.ng/sitemap.xml
+Sitemap: https://www.wavzo.com.ng/news-sitemap.xml
+Sitemap: https://www.wavzo.com.ng/latest-sitemap.xml

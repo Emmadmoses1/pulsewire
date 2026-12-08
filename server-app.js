@@ -89,6 +89,11 @@ initDB();
 
 const instant = require('./instant-pages'); // INSTANT-PAGES
 const app = express();
+// Health check + optional keep-awake: a sleeping server answers Google late, which slows indexing. Set KEEP_ALIVE=0 to turn the self-ping off.
+app.get('/healthz', (req, res) => res.type('text').send('ok'));
+if (process.env.RENDER_EXTERNAL_URL && process.env.KEEP_ALIVE !== '0') {
+  setInterval(() => { try { fetch(process.env.RENDER_EXTERNAL_URL + '/healthz').catch(() => {}); } catch (e) {} }, 9 * 60 * 1000);
+}
 try { app.use(require('compression')({ threshold: 1024 })); } catch (e) { console.log('compression not installed (run: npm install compression)'); }
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -427,13 +432,13 @@ app.post('/admin/post-to-facebook/:slug', requireAdmin, async (req, res) => {
     const conn = await facebookAuthRouter.getFacebookConnection();
     if (!conn) return res.status(400).json({ error: 'No Facebook Page connected. Go to Settings and click Connect with Facebook.' });
 
-    const postUrl = `https://wavzo.com.ng/posts/${post.slug}.html`;
+    const postUrl = `https://www.wavzo.com.ng/posts/${post.slug}.html`;
     const caption = `${post.title}
 
 Source: WAVZO
 
 👉 Read the full story: ${postUrl}`;
-    const absCover = post.coverImage ? (post.coverImage.startsWith('http') ? post.coverImage : `https://wavzo.com.ng${post.coverImage}`) : null;
+    const absCover = post.coverImage ? (post.coverImage.startsWith('http') ? post.coverImage : `https://www.wavzo.com.ng${post.coverImage}`) : null;
 
     let apiUrl, body;
     if (absCover) {

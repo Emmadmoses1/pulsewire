@@ -19,7 +19,7 @@
   function IMG(u, w, h) {
     u = String(u == null ? '' : u).trim().replace(/&amp;/g, '&');
     if (!/^https?:\/\//i.test(u)) return u.charAt(0) === '/' ? u : '';
-    if (u.indexOf('wsrv.nl') > -1 || u.indexOf('https://wavzo.com.ng') === 0) return u;
+    if (u.indexOf('wsrv.nl') > -1 || (u.indexOf('https://www.wavzo.com.ng') === 0 || u.indexOf('https://wavzo.com.ng') === 0)) return u;
     var m = u.match(/^(https?:\/\/res\.cloudinary\.com\/[^\/]+\/image\/upload\/)(.*)$/);
     if (m) return m[1] + (h ? 'c_fill,g_auto,w_' + w + ',h_' + h + ',' : 'w_' + w + ',') + 'f_auto,q_auto/' + m[2];
     return 'https://wsrv.nl/?url=' + encodeURIComponent(u) + '&w=' + w + (h ? '&h=' + h + '&fit=cover' : '') + '&output=webp&q=75';

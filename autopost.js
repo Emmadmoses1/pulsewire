@@ -13,6 +13,18 @@ const POST_CAT = { GIST: 'ENTERTAINMENT' };
 const events = [];
 let lastRun = 0, running = false, started = false;
 const health = {};
+
+// the link is just the title; a number is added only when the same title already exists
+function cleanSlug(title, posts) {
+  let base = String(title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (base.length > 100) base = base.slice(0, 100).replace(/-[^-]*$/, '') || base.slice(0, 100);
+  base = base || 'post';
+  const used = new Set((posts || []).map((p) => p && p.slug));
+  let s = base, n = 2;
+  while (used.has(s)) s = base + '-' + (n++);
+  return s;
+}
+
 function say(m) { events.unshift({ t: Date.now(), m }); events.length = Math.min(events.length, 40); console.log('Autopost: ' + m); }
 
 async function dbGet(key) {
@@ -158,9 +170,8 @@ async function runOnce(manual) {
     chosen.forEach(({ cat, it, img, text }, k) => {
       if (p2.links.has(rss.normLink(it.link)) || p2.titles.has(rss.normTitle(it.title))) return;
       const body = trimText(text, cfg.maxChars);
-      const base = it.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').split('-').slice(0, 8).join('-');
       const post = {
-        title: it.title, slug: base + '-' + dateTag + '-' + crypto.randomBytes(2).toString('hex'),
+        title: it.title, slug: cleanSlug(it.title, doc.posts),
         category: (cfg.gistCat && cat === 'GIST') ? cfg.gistCat : (POST_CAT[cat] || cat),
         excerpt: ((it.excerpt && it.excerpt.length > 60) ? it.excerpt : body.replace(/\s+/g, ' ')).slice(0, 200), content: formatArticle(body + '\n\nSource: ' + it.source + ' | ' + it.link),
         coverImage: img, musicFile: null, videoFile: null, date, createdAt: Date.now() + k, sourceUrl: it.link, source: it.source, auto: true

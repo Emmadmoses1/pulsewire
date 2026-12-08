@@ -420,7 +420,7 @@ body{-webkit-tap-highlight-color:transparent}
 <div class="navbar">
   <div class="nav-logo">WAV<span>ZO</span></div>
   <div class="nav-right">
-    <a href="https://wavzo.com.ng/" target="_blank" class="logout-btn" style="text-decoration:none;color:#e11;border-color:#e11">VISIT LIVE SITE ↗</a>
+    <a href="https://www.wavzo.com.ng/" target="_blank" class="logout-btn" style="text-decoration:none;color:#e11;border-color:#e11">VISIT LIVE SITE ↗</a>
     <span class="nav-badge">ADMIN</span>
     <button class="logout-btn" onclick="doLogout()">LOGOUT</button>
   </div>
@@ -863,6 +863,15 @@ window.addEventListener('unhandledrejection',ev=>{
   const m=(r&&(r.message||(r.error&&r.error.message)))||(typeof r==='string'?r:JSON.stringify(r));
   showToast('⚠ '+String(m).slice(0,160),6000);
 });
+/* CLEAN-SLUG: the link is just the title (no date or random letters); a number is added only if the same title already exists */
+function wzCleanSlug(title,posts,own){
+  var base=String(title||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  if(base.length>100){base=base.slice(0,100).replace(/-[^-]*$/,'')||base.slice(0,100);}
+  base=base||'post';
+  var used={};(posts||[]).forEach(function(p){if(p&&p.slug&&p.slug!==own)used[p.slug]=1;});
+  var s=base,n=2;while(used[s]){s=base+'-'+n;n++;}
+  return s;
+}
 var __dbFetch=null; /* FAST: one shared download no matter how many tabs ask at once */
 async function loadDB(){
   if(window.__dbSnap&&Date.now()-window.__dbSnap.t<8000){try{return JSON.parse(window.__dbSnap.body);}catch(e){}}
@@ -1472,12 +1481,10 @@ async function publishPost(){
       if(!content)content=formatArticleContent(title+who+' ('+relData.releaseType+')\n\nTracklist:\n'+relData.tracks.map(function(t,i){return (i+1)+'. '+t.title;}).join('\n'));
     }
     const now=new Date();
-    const dateTag=now.getFullYear().toString().slice(2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');
-    const randTag=Math.random().toString(36).slice(2,6);
-    const baseSlug=title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').split('-').slice(0,8).join('-');
-    const slug=baseSlug+'-'+dateTag+'-'+randTag;
+    let slug='';
     const date=new Date().toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
     const db=await loadDB();
+    if(!editingSlug)slug=wzCleanSlug(title,db.posts);
     if(editingSlug){
       const idx=db.posts.findIndex(p=>p.slug===editingSlug);
       if(idx>-1)db.posts[idx]={...db.posts[idx],title,category,excerpt,content,coverImage,musicFile,videoFile,...(relData?relData:{tracks:null,releaseType:null,releaseArtist:null})};
@@ -3156,7 +3163,7 @@ async function uploadOwnMp3(){
     (async function(){
       try{
         var path='/posts/'+post.slug+'.html';
-        rawFetch(WORKER+'/indexnow',{method:'POST',headers:{'X-Master-Key':key()},body:JSON.stringify({urls:['https://wavzo.com.ng'+path,'https://wavzo.com.ng/']})}).catch(function(){});
+        rawFetch(WORKER+'/indexnow',{method:'POST',headers:{'X-Master-Key':key()},body:JSON.stringify({urls:['https://www.wavzo.com.ng'+path,'https://www.wavzo.com.ng/']})}).catch(function(){});
         if(email){
           var r=await rawFetch(WORKER+'/notify',{method:'POST',headers:{'X-Master-Key':key()},body:JSON.stringify({id:post.slug,title:post.title,excerpt:post.excerpt||'',image:post.coverImage||'',path:path})});
           var d=await r.json().catch(function(){return {};});
@@ -3175,7 +3182,7 @@ async function uploadOwnMp3(){
     try{
       var db=await loadDB();
       var s=(db.songs||[]).slice().reverse().find(function(x){return (x.createdAt||0)>=t0-5000&&x.slug;});
-      if(s)rawFetch(WORKER+'/indexnow',{method:'POST',headers:{'X-Master-Key':key()},body:JSON.stringify({urls:['https://wavzo.com.ng/songs/'+s.slug+'.html']})}).catch(function(){});
+      if(s)rawFetch(WORKER+'/indexnow',{method:'POST',headers:{'X-Master-Key':key()},body:JSON.stringify({urls:['https://www.wavzo.com.ng/songs/'+s.slug+'.html']})}).catch(function(){});
     }catch(e){}
     return out;
   };
@@ -3413,7 +3420,7 @@ async function uploadOwnMp3(){
         artistName[s.artistId]||'',
         null,
         s.downloads||0,
-        'https://wavzo.com.ng/songs/'+s.slug+'.html'
+        'https://www.wavzo.com.ng/songs/'+s.slug+'.html'
       );
     });
 
@@ -3425,7 +3432,7 @@ async function uploadOwnMp3(){
         p.category||'',
         p.views||0,
         p.downloads||0,
-        'https://wavzo.com.ng/posts/'+p.slug+'.html'
+        'https://www.wavzo.com.ng/posts/'+p.slug+'.html'
       );
     });
 
@@ -3437,7 +3444,7 @@ async function uploadOwnMp3(){
         '',
         null,
         null,
-        'https://wavzo.com.ng/artists/'+a.slug+'.html'
+        'https://www.wavzo.com.ng/artists/'+a.slug+'.html'
       );
     });
 
@@ -3448,7 +3455,7 @@ async function uploadOwnMp3(){
       '',
       null,
       null,
-      'https://wavzo.com.ng/'
+      'https://www.wavzo.com.ng/'
     );
 
     add(
@@ -3458,7 +3465,7 @@ async function uploadOwnMp3(){
       '',
       null,
       null,
-      'https://wavzo.com.ng/artists.html'
+      'https://www.wavzo.com.ng/artists.html'
     );
 
     Object.keys(idx).forEach(function(k){
@@ -4226,7 +4233,7 @@ async function uploadOwnMp3(){
     res.style.color=fail.length?'#f59e0b':'#22c55e';
     res.textContent='Saved '+ok+' of '+chosen.length+' tracks in '+secs+'s.'+(fail.length?' Problems: '+fail.join(', '):'');
     toast('Album done: '+ok+' of '+chosen.length+' tracks saved in '+secs+'s.',6000);
-    if(slugs.length)fetch(WORKER+'/indexnow',{method:'POST',headers:{'X-Master-Key':key()},body:JSON.stringify({urls:slugs.map(function(x){return 'https://wavzo.com.ng/songs/'+x+'.html';})})}).catch(function(){});
+    if(slugs.length)fetch(WORKER+'/indexnow',{method:'POST',headers:{'X-Master-Key':key()},body:JSON.stringify({urls:slugs.map(function(x){return 'https://www.wavzo.com.ng/songs/'+x+'.html';})})}).catch(function(){});
     if(typeof loadDash==='function')loadDash();
     btn.disabled=false;
   }
@@ -4306,8 +4313,7 @@ async function uploadOwnMp3(){
         if(!it.title||!excerpt){fail.push((it.title||'(no title)')+' (no text)');return;}
         if(pl.has(__normLink(it.link))||pt.has(tk(it.title))){skipped++;__dropNewsItem(it.link);return;}
         pl.add(__normLink(it.link));pt.add(tk(it.title));
-        var base=it.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').split('-').slice(0,8).join('-');
-        var post={title:it.title,slug:base+'-'+dateTag+'-'+Math.random().toString(36).slice(2,6),category:cat,excerpt:excerpt,
+        var post={title:it.title,slug:wzCleanSlug(it.title,db.posts),category:cat,excerpt:excerpt,
           content:formatArticleContent((it.fullContent||excerpt)+'\n\nSource: '+it.link),coverImage:it.image||null,musicFile:null,videoFile:null,
           date:date,createdAt:Date.now()+k,sourceUrl:it.link};
         Object.assign(post,window.wzAuthorFields?window.wzAuthorFields():{});
@@ -4321,7 +4327,7 @@ async function uploadOwnMp3(){
         // background: search engines + subscribers, the list is free for the next batch straight away
         (function(){
           try{
-            var urls=added.map(function(p){return 'https://wavzo.com.ng/posts/'+p.slug+'.html';}).concat(['https://wavzo.com.ng/']);
+            var urls=added.map(function(p){return 'https://www.wavzo.com.ng/posts/'+p.slug+'.html';}).concat(['https://www.wavzo.com.ng/']);
             fetch(WORKER+'/indexnow',{method:'POST',headers:{'X-Master-Key':BIN_KEY},body:JSON.stringify({urls:urls})}).catch(function(){});
             var wantEmail=!el('pubEmail')||el('pubEmail').checked;
             if(wantEmail)(async function(){
@@ -4589,7 +4595,7 @@ function pvShare(){
   pvBlob(function(b){
     if(!b){toast('This photo blocks saving. Upload the photo instead of using a link.',5000);return;}
     var file=new File([b],pvName($('pvTitle').value)+'-wavzo.png',{type:'image/png'});
-    var cap=($('pvTitle').value||'')+'\nhttps://wavzo.com.ng';
+    var cap=($('pvTitle').value||'')+'\nhttps://www.wavzo.com.ng';
     if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],text:cap}).catch(function(){});}
     else pvDownload();
   });
@@ -4714,7 +4720,7 @@ function ensureDash(){
     '<button type="button" onclick="wzGo(\'poster\')"><span>\uD83C\uDFA8</span>Poster</button>'+
     '<button type="button" onclick="wzBackup()"><span>\uD83D\uDCBE</span>Backup</button>'+
     '<button type="button" onclick="wzPing()"><span>\uD83D\uDD0E</span>Ping search</button>'+
-    '<button type="button" onclick="window.open(\'https://wavzo.com.ng/\',\'_blank\')"><span>\uD83C\uDF10</span>View site</button>'+
+    '<button type="button" onclick="window.open(\'https://www.wavzo.com.ng/\',\'_blank\')"><span>\uD83C\uDF10</span>View site</button>'+
   '</div></div>'+
   '<div class="card" id="wzBackupNote" style="display:none"><div class="card-title">Backup reminder</div><div class="wz-note" id="wzBackupTxt"></div><button type="button" class="btn btn-sm" onclick="wzBackup()">\uD83D\uDCBE Download backup now</button></div>'+
   '<div class="card" id="wzHealth"><div class="card-title">Content health</div><div id="wzHealthBody"><p class="wz-note">Loading...</p></div></div>'+
@@ -4782,7 +4788,7 @@ function wzRestore(inp){
 async function wzPing(){
   try{
     var db=await loadDB(),W=BIN_URL.replace(/\/v3\/b\/.*$/,'');
-    var urls=(db.posts||[]).slice(-50).reverse().map(function(p){return 'https://wavzo.com.ng/posts/'+p.slug+'.html';}).concat(['https://wavzo.com.ng/']);
+    var urls=(db.posts||[]).slice(-50).reverse().map(function(p){return 'https://www.wavzo.com.ng/posts/'+p.slug+'.html';}).concat(['https://www.wavzo.com.ng/']);
     var r=await fetch(W+'/indexnow',{method:'POST',headers:{'X-Master-Key':BIN_KEY},body:JSON.stringify({urls:urls})});
     toast(r.ok?'Search engines notified ('+urls.length+' pages)':'Ping failed (HTTP '+r.status+')',4000);
   }catch(e){toast('Ping failed: '+e.message,5000);}

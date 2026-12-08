@@ -6,7 +6,7 @@ try { webpush = require('web-push'); } catch (e) { /* run: npm install web-push 
 let team = null;
 try { team = require('./team-service'); } catch (e) { /* optional */ }
 
-const SITE = 'https://wavzo.com.ng';
+const SITE = 'https://www.wavzo.com.ng';
 const BIN_ID = '6aa50e3aac6210605ac3c542';
 const DB_BASE = 'https://wavzo-db.dakudinamoses.workers.dev/v3/b/' + BIN_ID;
 const MASTER = () => process.env.WZ_DB_KEY || '';

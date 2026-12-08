@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const DB_URL = 'https://wavzo-db.dakudinamoses.workers.dev/v3/b/main/latest';
-const SITE = 'https://wavzo.com.ng';
+const SITE = 'https://www.wavzo.com.ng';
 let cache = { t: 0, doc: null };
 const os = require('os');
 const DOC_TMP = path.join(os.tmpdir(), 'wavzo-doc-cache.json');
@@ -776,7 +776,7 @@ async function submitIndexNow(urls) {
   try {
     const r = await fetch('https://api.indexnow.org/indexnow', {
       method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      body: JSON.stringify({ host: 'wavzo.com.ng', key: INDEXNOW_KEY, keyLocation: SITE + '/' + INDEXNOW_KEY + '.txt', urlList: urls.slice(0, 100) })
+      body: JSON.stringify({ host: 'www.wavzo.com.ng', key: INDEXNOW_KEY, keyLocation: SITE + '/' + INDEXNOW_KEY + '.txt', urlList: urls.slice(0, 100) })
     });
     console.log('IndexNow: sent ' + Math.min(urls.length, 100) + ' url(s), status ' + r.status);
   } catch (e) { console.log('IndexNow failed: ' + e.message); }
