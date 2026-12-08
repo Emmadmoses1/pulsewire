@@ -5077,19 +5077,27 @@ window.pmPin=async function(slug){
 };
 function ensurePinCard(){
   var sec=$('sec-dash');if(!sec||$('wzPinned'))return;
-  var html='<div class="card" id="wzPinned"><div class="card-title">\uD83D\uDCCC Pinned on homepage</div><div id="wzPinBody"><p class="wz-note">Loading...</p></div></div>';
+  var html='<div class="card" id="wzPinned"><div class="card-title">\uD83D\uDCCC Pinned on homepage</div><div id="wzPinBody"><p class="wz-note">Checking pins...</p></div></div>';
   var q=$('wzQuick');
   if(q)q.insertAdjacentHTML('afterend',html);else sec.insertAdjacentHTML('beforeend',html);
+  try{var pc=JSON.parse(localStorage.getItem('wz_pins')||'null');if(pc)pinDraw(pc);}catch(e){}
 }
+function pinDraw(list){
+  var body=$('wzPinBody');if(!body)return;
+  body.innerHTML=list.length?list.map(function(p){
+    return '<div class="wz-kv"><span style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+E(p.title)+'</span><button type="button" class="btn btn-grey wz-mini" onclick="pmPin(\''+E(p.slug)+'\')">Unpin</button></div>';
+  }).join('')+'<div class="wz-note">Pinned posts lead the homepage slider (up to 3 show there). You can pin up to 6.</div>'
+  :'<p class="wz-note">Nothing pinned. In the Posts tab, tap <b>Pin</b> on a post to show it first on the homepage.</p>';
+}
+function pinSave(list){try{localStorage.setItem('wz_pins',JSON.stringify(list.slice(0,6).map(function(p){return {slug:p.slug,title:p.title};})));}catch(e){}}
+/* the dashboard's small data call already knows the pinned posts, so the card fills without the 4 MB download */
+window.wzPinPaint=function(list){try{ensurePinCard();list=list||[];pinDraw(list);pinSave(list);}catch(e){}};
 async function pinRefresh(){
   ensurePinCard();
   var body=$('wzPinBody');if(!body)return;
   var db;try{db=await loadDB();}catch(e){return;}
   var list=(db.posts||[]).filter(function(p){return p.pinned;}).sort(function(a,b){return (+b.pinned||0)-(+a.pinned||0);});
-  body.innerHTML=list.length?list.map(function(p){
-    return '<div class="wz-kv"><span style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+E(p.title)+'</span><button type="button" class="btn btn-grey wz-mini" onclick="pmPin(\''+E(p.slug)+'\')">Unpin</button></div>';
-  }).join('')+'<div class="wz-note">Pinned posts lead the homepage slider (up to 3 show there). You can pin up to 6.</div>'
-  :'<p class="wz-note">Nothing pinned. In the Posts tab, tap <b>Pin</b> on a post to show it first on the homepage.</p>';
+  pinDraw(list);pinSave(list);
 }
 
 /* ---- POST ALL button next to Publish selected ---- */
@@ -5435,6 +5443,7 @@ ensureOwnerUI();
 #sec-dash.active{display:block!important}
 #sec-dash>.stats-grid,#sec-dash>.card:has(#recentList),#sec-dash>.card:has(#countryList){display:none!important}
 #sec-dash>.card{margin:0 0 16px!important}
+.dz-sk{display:grid;gap:12px;margin-bottom:16px}.dz-sk i{display:block;border-radius:16px;background:linear-gradient(90deg,var(--surface) 25%,var(--border) 50%,var(--surface) 75%);background-size:200% 100%;animation:dzsk 1.2s linear infinite}.dz-sk i:nth-child(1){height:64px}.dz-sk i:nth-child(2){height:110px}.dz-sk i:nth-child(3){height:150px}@keyframes dzsk{to{background-position:-200% 0}}
 .dz{--c1:var(--red,#ef4452);--c2:#6ea8ff;--c3:#34d399;--c4:#f5b84b;margin-bottom:18px}
 .dz-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin:2px 0 16px}
 .dz-head h1{font-size:20px;font-weight:900;letter-spacing:-.3px;line-height:1.1;margin:0}
@@ -5562,6 +5571,7 @@ async function dz(){
  if(lite&&lite.ok){var c0=null;try{c0=JSON.parse(localStorage.getItem('wz_dz')||'null');}catch(e){}
   lite.statsOk=c0?!!c0.statsOk:true;lite.fb=c0?c0.fb:null;if(c0){lite.daily=c0.daily;lite.refs=c0.refs;if(c0.countries&&c0.countries.length)lite.countries=c0.countries;}
   render(lite);
+  if(window.wzPinPaint&&lite.pinned)window.wzPinPaint(lite.pinned);
   var st1=await pS,fb1=await pF;lite.statsOk=!!st1;lite.fb=fb1;
   if(st1){lite.daily=st1.daily||[];lite.refs=(st1.siteRefs||[]).map(function(r){return {n:r.ref,v:+(r.n||r.views||r.count||0)};});var cc=(st1.siteCountries||[]).map(function(r){return {code:r.country,v:+(r.n||r.views||r.count||0)};});if(cc.length)lite.countries=cc;}
   render(lite);
@@ -5574,7 +5584,15 @@ async function dz(){
  try{var small=JSON.parse(JSON.stringify(S));small.top=small.top.slice(0,6);localStorage.setItem('wz_dz',JSON.stringify(small));}catch(e){}
 }
 var _ld=window.loadDash;
-window.loadDash=async function(){var cap=false;try{cap=await wzCap();}catch(e){}if(!cap){try{if(!(await wzLiteP()))await _ld();}catch(e){}}try{await dz();}catch(e){var w=root();if(w&&!w.innerHTML)w.innerHTML='<div class="dz-card"><h3>Dashboard could not load</h3><p class="s">'+esc(e.message||e)+'</p></div>';showToast('⚠ '+String(e.message||e).slice(0,140),6000);}};
+/* first paint comes straight from the last visit's copy (or a skeleton), before any network call */
+function paintNow(){try{if(!localStorage.getItem('pw'))return;var w=root();if(!w||w.innerHTML)return;var c=null;try{c=JSON.parse(localStorage.getItem('wz_dz')||'null');}catch(e){}if(c){c.cached=true;render(c);}else w.innerHTML='<div class="dz-sk"><i></i><i></i><i></i></div>';}catch(e){}}
+paintNow();
+window.loadDash=async function(){
+var liteP=wzLiteP().then(function(l){return !!l;},function(){return false;});
+var legacy=(async function(){var cap=false;try{cap=await wzCap();}catch(e){}if(!cap){try{if(!(await liteP))await _ld();}catch(e){}}})();
+try{await dz();}catch(e){var w=root();if(w&&!w.innerHTML)w.innerHTML='<div class="dz-card"><h3>Dashboard could not load</h3><p class="s">'+esc(e.message||e)+'</p></div>';showToast('⚠ '+String(e.message||e).slice(0,140),6000);}
+try{await legacy;}catch(e){}
+};
 })();
 </script>
 <script>/* publish-now: after every successful save, make the live site reload its data immediately */

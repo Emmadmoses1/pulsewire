@@ -820,6 +820,7 @@ function dashLite(doc) {
   const ms = (p) => { const t = Number(p.createdAt); if (t > 1e12) return t; const d = Date.parse(p.date || ''); return isNaN(d) ? 0 : d; };
   posts.forEach((p) => { const v = +p.views || 0; S.views += v; S.downloads += (+p.downloads || 0); if (p.musicFile) S.audio++; if (p.videoFile) S.video++; const c = p.category || 'OTHER', o = S.cats[c] || (S.cats[c] = { views: 0, count: 0 }); o.views += v; o.count++; const m = ms(p); if (m) S.postDays.push(new Date(m).toISOString().slice(0, 10)); });
   S.songs = (doc.songs || []).length; S.artists = (doc.artists || []).length;
+  S.pinned = posts.filter((p) => p.pinned).sort((a, b) => (+b.pinned || 0) - (+a.pinned || 0)).slice(0, 12).map((p) => ({ slug: p.slug, title: p.title, pinned: p.pinned }));
   const card = (p) => ({ title: p.title, cat: p.category, img: p.coverImage, views: +p.views || 0, ms: ms(p) });
   S.top = posts.slice().sort((a, b) => (+b.views || 0) - (+a.views || 0)).slice(0, 6).map(card);
   S.recent = posts.slice().sort((a, b) => ms(b) - ms(a)).slice(0, 6).map(card);
